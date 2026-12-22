@@ -10,7 +10,7 @@ Peter는 보안 위험과 사용자가 선택하지 않은 동작을 함께 살�
 >
 > [가상 사례](tests/cases.py)를 바탕으로 작성한 검수 예시입니다.
 
-## v0.6.0 · 초기 미리보기
+## v0.7.0 · 초기 미리보기
 
 현재 버전은 로컬 스킬 폴더와 스킬 하나가 담긴 ZIP을 지원합니다. 검사 도구는 Python 3.10 이상에서 표준 라이브러리만 사용합니다.
 
@@ -36,6 +36,8 @@ Peter는 안전성과 별개로 기본 에이전트에 비해 얻는 이점을 �
 업데이트에서는 [변경 검수 절차](skills/peter-the-tailor/references/updates.md)에 따라 두 사본을 고정하고 수정된 줄과 위험 단서를 확인합니다. 설치와 복구는 별도 작업입니다.
 
 [로컬 선호 설정과 이력](skills/peter-the-tailor/references/preferences.md)은 개인용과 업무용을 나눠 각각 선택할 수 있습니다. 저장을 요청할 때만 일반 JSON 파일을 만듭니다.
+
+[오프라인 보고서](skills/peter-the-tailor/references/reports.md)는 한국어와 영어를 지원합니다. HTML, SVG 요약과 경로도는 표준 라이브러리로 생성하고 PDF와 PNG는 신뢰할 수 있는 기존 PyMuPDF 환경이 필요합니다.
 
 ## 동작 방식
 

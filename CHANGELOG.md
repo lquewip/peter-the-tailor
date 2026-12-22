@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.0 · Unreleased
+
+Request [an offline report](skills/peter-the-tailor/references/reports.md) in English or Korean. HTML, SVG summaries and flow diagrams use the standard library. PDF and PNG need a trusted installation of PyMuPDF.
+
 ## 0.6.0 · Unreleased
 
 Opt in to [local preferences and history](skills/peter-the-tailor/references/preferences.md) separately. Personal and work records are isolated. The helper stores plain JSON only on request.
