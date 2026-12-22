@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.0 · Unreleased
+
+For overlap and conflicts, Peter compares relevant alternatives on the same task using available descriptions and authorized evidence. It can suggest keeping, adding, replacing or combining skills.
+
 ## 0.3.0 · Unreleased
 
 Peter weighs the benefit over the unaided agent separately from safety. The inventory points to missing files, broad triggers, repeated instructions and cost signals. A reviewer checks their meaning.

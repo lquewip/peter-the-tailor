@@ -10,7 +10,7 @@ Peter is a Codex skill that looks for risky behavior and choices someone else ma
 >
 > *Illustrative review of a [synthetic example](tests/cases.py).*
 
-## Try v0.3.0 · Early preview
+## Try v0.4.0 · Early preview
 
 This early version supports local skill folders and single-skill ZIP files. The inspector uses Python 3.10+ and the standard library.
 
@@ -30,6 +30,8 @@ Keep the original unchanged and review the new copy without installing it.
 ~~~
 
 Peter weighs the benefit over the unaided agent separately from safety. The inventory points to missing files, broad triggers, repeated instructions and cost signals. A reviewer checks their meaning.
+
+For overlap and conflicts, Peter compares relevant alternatives on the same task using available descriptions and authorized evidence. It can suggest keeping, adding, replacing or combining skills.
 
 ## How it works
 

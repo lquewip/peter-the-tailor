@@ -3,7 +3,7 @@ name: peter-the-tailor
 license: Peter the Tailor License 1.0 (see LICENSE)
 description: Review agent skills before installation or updates for risk, hidden incentives, quality and fit. Tailor a separate copy on request. 스킬 설치 전 검수, 제휴·추적 확인, 설치 가치 판단, 개인화와 재검수에 사용한다.
 metadata:
-  version: "0.3.0"
+  version: "0.4.0"
 ---
 
 # Peter the Tailor
@@ -36,6 +36,8 @@ Read **all files**, even those with no signals. For a non-sensitive text entry i
 ## Is it worth installing?
 
 Use the [value check](references/value.md) for a recommendation. Compare one realistic task and a failure case with what the user could do unaided. Separate unreliable results, missing steps and waste from evidence of malicious intent. For a narrowly requested safety check, stay within scope.
+
+For installation value, screen the available names and descriptions for the same job or conflicting triggers. If there is a plausible match or an explicit comparison request, use the [comparison guide](references/compare.md). Limit reads to relevant authorized alternatives. State any material gaps in coverage.
 
 ## Decide and respond
 
