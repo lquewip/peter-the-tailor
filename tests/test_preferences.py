@@ -1,0 +1,72 @@
+"""Run the private state CLI in disposable, independent local directories."""
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+SCRIPT = Path(__file__).resolve().parents[1] / "skills/peter-the-tailor/scripts/preferences.py"
+PIN = "a" * 64
+
+
+class Settings(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name).resolve()
+
+    def run_tool(self, action="show", value=None, kind="profile", context="work", ok=True, consent=True):
+        args = [sys.executable, "-I", "-S", "-B", str(SCRIPT), str(self.root), context, kind, action]
+        if consent and action not in ("show", "export"):
+            args.append("--consent")
+        result = subprocess.run(args, input=json.dumps(value).encode(), capture_output=True, timeout=10)
+        self.assertEqual(result.returncode, 0 if ok else 2, result.stdout)
+        self.assertEqual(result.stderr, b"")
+        return json.loads(result.stdout)
+
+    def test_opt_in_and_validation(self):
+        self.assertFalse(self.run_tool()["stored"])
+        self.run_tool("replace", {"cost": "ask"}, ok=False, consent=False)
+        self.run_tool("replace", {"language": "DEMO-CREDENTIAL"}, ok=False)
+        self.run_tool("replace", {"notes": "never keep this"}, ok=False)
+        self.run_tool("append", {"snapshot": "real location"}, "history", ok=False)
+        self.assertEqual(list(self.root.iterdir()), [])
+
+    def test_context_and_store_isolation(self):
+        private = {"cost": "ask", "promotion": "user-selected"}
+        self.run_tool("replace", private, context="personal")
+        self.assertEqual(self.run_tool()["data"], {})
+        self.run_tool("replace", {"cost": "free-only"})
+        self.run_tool("replace", {"language": "ko"})
+        record = {"snapshot": PIN, "eligibility": "hold", "value": "conditional"}
+        self.run_tool("append", record, "history")
+        record["value"] = "skip"
+        self.run_tool("replace", [record], "history")
+        self.run_tool("reset")
+        self.assertEqual(self.run_tool()["data"], {})
+        self.assertEqual(self.run_tool("export", kind="history")["data"], [record])
+        self.run_tool("delete", kind="history")
+        self.assertFalse(self.run_tool(kind="history")["stored"])
+        self.assertEqual(self.run_tool(context="personal")["data"], private)
+        self.run_tool("delete")
+        self.assertFalse(self.run_tool()["stored"])
+
+    def test_unrecognized_and_linked_state_untouched(self):
+        file = self.root / "peter-work-profile.json"
+        file.write_bytes(b"unrelated")
+        self.run_tool("delete", ok=False)
+        self.assertEqual(file.read_bytes(), b"unrelated")
+        file.unlink()
+        self.run_tool("replace", {"access": "local-only"})
+        try:
+            os.link(file, self.root / "linked")
+        except OSError:
+            self.skipTest("hard links unavailable")
+        self.run_tool("delete", ok=False)
+        self.assertTrue(file.is_file())
+
+
+if __name__ == "__main__":
+    unittest.main()

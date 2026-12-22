@@ -10,7 +10,7 @@ Peter is a Codex skill that looks for risky behavior and choices someone else ma
 >
 > *Illustrative review of a [synthetic example](tests/cases.py).*
 
-## Try v0.5.0 · Early preview
+## Try v0.6.0 · Early preview
 
 This early version supports local skill folders and single-skill ZIP files. The inspector uses Python 3.10+ and the standard library.
 
@@ -34,6 +34,8 @@ Peter weighs the benefit over the unaided agent separately from safety. The inve
 For overlap and conflicts, Peter compares relevant alternatives on the same task using available descriptions and authorized evidence. It can suggest keeping, adding, replacing or combining skills.
 
 For updates, compare two pinned snapshots with [the update guide](skills/peter-the-tailor/references/updates.md). The helper reports changed lines and signals. Installation and recovery remain separate actions.
+
+Opt in to [local preferences and history](skills/peter-the-tailor/references/preferences.md) separately. Personal and work records are isolated. The helper stores plain JSON only on request.
 
 ## How it works
 

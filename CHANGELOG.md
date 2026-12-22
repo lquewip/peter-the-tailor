@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.0 · Unreleased
+
+Opt in to [local preferences and history](skills/peter-the-tailor/references/preferences.md) separately. Personal and work records are isolated. The helper stores plain JSON only on request.
+
 ## 0.5.0 · Unreleased
 
 For updates, compare two pinned snapshots with [the update guide](skills/peter-the-tailor/references/updates.md). The helper reports changed lines and signals. Installation and recovery remain separate actions.
