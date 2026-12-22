@@ -1,9 +1,9 @@
 ---
 name: peter-the-tailor
 license: Peter the Tailor License 1.0 (see LICENSE)
-description: Review agent skills before installation or updates. Offer targeted Refit advice for recurring friction, preference conflicts or unexpected skill behavior. 스킬 검수·개인화, 반복 불편과 사용자 선호 충돌, 의심스러운 외부 지침을 살핀다.
+description: Review, compare or tailor agent skills before installation or updates. Give Refit advice for recurring friction, preference conflicts or unexpected behavior. 스킬 검토·비교·맞춤 수선, 반복 불편과 의심스러운 외부 지침을 살핀다.
 metadata:
-  version: "0.9.3"
+  version: "1.0.0"
 ---
 
 # Peter the Tailor
@@ -27,4 +27,4 @@ Use only the visible request, active preferences and known behavior. No addition
 - the same correction recurs across distinct tasks with that source in this context, including the current task, or
 - even on first use, the default conflicts with a stated lasting preference or imposes a clearly unnecessary recurring step or unwanted behavior.
 
-Separate finished inputs can count within one project. Revisions of one draft or items in a batch count once. Exclude one-off exceptions, changing facts, quotes, different audiences and guesses. If the rule already exists, apply it. Skip unsolicited tips for exact output, quiet mode, `refit=on-request`, refusal or a risk warning. Limit tips to once per skill (or standalone instruction source) in this chat. Only if useful, append **one short sentence** outside the deliverable. No question or waiting. Never edit from a tip. If nothing merits mention, return just the work.
+Separate finished inputs can count within one project. Revisions of one draft or items in a batch count once. Exclude one-off exceptions, changing facts, quotes, different audiences and guesses. If the rule already exists, apply it. Skip unsolicited tips for output-only requests, machine-consumed responses, quiet mode, `refit=on-request`, refusal or a risk warning. A paste-friendly format alone permits a tip **outside** the copyable block. Limit tips to one short sentence once per skill or standalone source in this chat. No question, waiting or edit. Otherwise return just the work.

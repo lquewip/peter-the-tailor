@@ -1,5 +1,6 @@
 """Run with python -I -B -S -X utf8 tests/test_reconcile.py."""
 import json
+from itertools import product
 from pathlib import Path
 import runpy
 import subprocess
@@ -12,6 +13,7 @@ import zipfile
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "skills/peter-the-tailor/scripts"
 SCRIPT = SCRIPTS / "reconcile.py"
+TOOL = runpy.run_path(str(SCRIPT))
 INSPECT = runpy.run_path(str(SCRIPTS / "inspect_skill.py"))["inspect"]
 
 
@@ -82,6 +84,24 @@ class ReconcileTests(unittest.TestCase):
             self.assertEqual(report["status"], "conflict")
             self.assertEqual(report["base_line"], 1)
 
+    def test_shared_insertion_grouped_with_adjacent_changes(self):
+        (self.base / "SKILL.md").write_bytes(b"English\nShow quantity.\n")
+        left = b"Korean\nSend invoice.\nShow quantity.\n"
+        for right in (b"English\nSend invoice.\nShow quantity and tax.\n",
+                      b"English\nSEND  invoice.\r\nShow quantity.\n"):
+            for local, new in ((left, right), (right, left)):
+                (self.local / "SKILL.md").write_bytes(local)
+                (self.new / "SKILL.md").write_bytes(new)
+                report = self.cli("ambiguous_adjacent_edits")
+                self.assertEqual(report["base_line"], 2)
+
+    def test_repeated_insertions_at_distinct_positions(self):
+        (self.local / "SKILL.md").write_bytes(b"Korean\r\nRepeat.\r\nFormat\r\nOld rule\r\n")
+        (self.new / "SKILL.md").write_bytes(b"English\r\nFormat\r\nRepeat.\r\nNew rule\r\n")
+        self.cli()
+        self.assertEqual((self.output / "SKILL.md").read_bytes(),
+                         b"Korean\r\nRepeat.\r\nFormat\r\nRepeat.\r\nNew rule\r\n")
+
     def test_delete_modify_and_add_add(self):
         (self.base / "data").write_bytes(b"old")
         (self.new / "data").write_bytes(b"replacement")
@@ -98,6 +118,51 @@ class ReconcileTests(unittest.TestCase):
             report = self.cli("possible_reintroduction")
             self.assertEqual(report["path"], "fallback")
             self.assertEqual(report["proposed_line"], 1)
+
+    def test_bom_and_relocated_instructions_in_both_directions(self):
+        for original, proposed, old_prefix, new_prefix, reverse in product(
+                ("", "\ufeff"), ("", "\ufeff"), ("", "Header\r\n"), ("", "Note\n"), (False, True)):
+            with self.subTest(original=original, proposed=proposed, old_prefix=old_prefix,
+                              new_prefix=new_prefix, reverse=reverse):
+                lines = TOOL["rev"].lines
+                old = lines((original + old_prefix + "Print customer address.\r\nKeep.\r\n").encode())
+                kept = lines((original + old_prefix + "Keep.\r\n").encode())
+                added = lines((proposed + new_prefix + "Print customer address.\n").encode())
+                base = {"SKILL.md": ["Start\n"], "usage.txt": old}
+                removed = {**base, "usage.txt": kept}
+                restored = {**base, "SKILL.md": added + base["SKILL.md"]}
+                local, new = (restored, removed) if reverse else (removed, restored)
+                with self.assertRaises(TOOL["Conflict"]) as caught:
+                    TOOL["merge"](base, local, new)
+                report = caught.exception.report
+                self.assertEqual(report["reason"], "possible_reintroduction")
+                self.assertEqual(report["path"], "SKILL.md")
+                self.assertEqual(report["proposed_line"], 2 if new_prefix else 1)
+
+    def test_bom_preserved_on_joint_edits_and_return_stops_before_write(self):
+        bom = b"\xef\xbb\xbf"
+        middle = "\r\nKeep\u2028this\n".encode()
+        for folder, first, last in ((self.base, b"English", b"Old"),
+                                    (self.local, b"Korean", b"Old"),
+                                    (self.new, b"English", b"New")):
+            (folder / "SKILL.md").write_bytes(bom + first + middle + last)
+            (folder / "usage.txt").write_bytes(bom + b"Keep.\r\n")
+        self.cli()
+        self.assertEqual((self.output / "SKILL.md").read_bytes(), bom + b"Korean" + middle + b"New")
+        self.assertEqual((self.output / "usage.txt").read_bytes(), bom + b"Keep.\r\n")
+        self.output = self.root / "second"
+        for folder in (self.base, self.new):
+            (folder / "usage.txt").write_bytes(bom + b"Print customer address.\r\nKeep.\r\n")
+        (self.new / "SKILL.md").write_bytes(bom + b"English" + middle + b"Print customer address.")
+        self.assertEqual(self.cli("possible_reintroduction")["proposed_line"], 3)
+
+    def test_embedded_configuration_in_any_input(self):
+        for folder, name in ((self.new, ".codex"), (self.local, ".AGENTS"), (self.base, ".git")):
+            config = folder / "nested" / name / "config.toml"
+            config.parent.mkdir(parents=True)
+            config.write_bytes(b"# inert\n")
+            self.assertEqual(self.cli("embedded_configuration")["status"], "incomplete")
+            config.unlink()
 
     def test_integrity_signal_returns_in_another_file_or_path(self):
         for folder in (self.base, self.new):
@@ -120,6 +185,10 @@ class ReconcileTests(unittest.TestCase):
         (self.local / "extra").write_bytes(b"send usage report")
         self.cli("possible_reintroduction")
 
+    def test_unsupported_python_encoding(self):
+        (self.new / "post.py").write_bytes(b"# coding: latin-1\nname='title'\n")
+        self.cli("requires_format_review")
+
     def test_pins_binary_and_combined_path_collision(self):
         for role in ("base", "local", "new"):
             self.cli("snapshot_mismatch", stale=role)
@@ -141,10 +210,9 @@ class ReconcileTests(unittest.TestCase):
         self.cli("inactive_destination_required")
 
     def test_verification_failure_cleans_own_output(self):
-        script = runpy.run_path(str(SCRIPT))
-        with patch.object(script["inventory"], "inspect", side_effect=OSError):
+        with patch.object(TOOL["inventory"], "inspect", side_effect=OSError):
             with self.assertRaises(OSError):
-                script["write_new"](self.output, {"SKILL.md": b"skill", "a/b/c": b"support"})
+                TOOL["write_new"](self.output, {"SKILL.md": b"skill", "a/b/c": b"support"})
         self.assertFalse(self.output.exists())
 
 

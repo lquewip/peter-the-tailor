@@ -92,7 +92,8 @@ def handle(args):
     else:
         exists = True
         existing = parse(path.read_bytes())
-        require(isinstance(existing, dict) and existing == {**header, "data": existing.get("data")})
+        require(isinstance(existing, dict) and type(existing.get("format")) is int
+                and existing == {**header, "data": existing.get("data")})
         value = valid(args.kind, existing["data"])
     if not write:
         return {**header, "stored": exists, "data": value}

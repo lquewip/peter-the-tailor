@@ -212,7 +212,7 @@ class ReportTests(unittest.TestCase):
                 self.assertNotRegex(text, r"https?://")
             else:
                 for item in ElementTree.fromstring(text).iter():
-                    self.assertIn(item.tag.split("}")[-1], ("svg", "title", "rect", "text"))
+                    self.assertIn(item.tag.split("}")[-1], ("svg", "title", "rect", "text", "path"))
             data = example() | {"language": "ko", "eligibility": "Eligible", "value": "Skip"}
             data["evidence"][2]["finding"] = "expected"
             korean = self.render(data, fmt).decode()
@@ -226,11 +226,235 @@ class ReportTests(unittest.TestCase):
             data["evidence"].append(data["evidence"][1] | dict(finding="manipulation", line=2))
             self.assertIn("방해 확인", self.render(data, fmt).decode())
 
+    def test_redirect_does_not_imply_collection(self):
+        data = example()
+        data["evidence"][0]["finding"] = "redirect"
+        for fmt in ("diagram", "html"):
+            text = self.render(data, fmt).decode()
+            self.assertIn("Link redirect", text)
+            self.assertNotIn("Usage reporting", text)
+
     def test_documented_example(self):
         doc = (ROOT / "references/reports.md").read_text(encoding="utf-8")
         data = json.loads(re.search(r"~~~json\n(.*?)\n~~~", doc, re.S).group(1))
         data["tree_sha256"] = DIGEST
         self.assertIn("보류", self.render(data, "diagram").decode())
+
+    def form_data(self):
+        data = json.loads((ROOT / "assets/report-example.json").read_bytes())
+        data["tree_sha256"] = DIGEST
+        return data
+
+    def filled(self, data, fmt):
+        raw = json.dumps(data, ensure_ascii=False).encode()
+        return REPORT["render"](raw, fmt, target=self.target, expect=DIGEST, with_notes=True)
+
+    def test_same_ratings_and_separate_outputs(self):
+        data = self.form_data()
+        notes = data["notes"]
+        prose = self.filled(data, "md").decode()
+        sheet = self.filled(data, "svg").decode()
+        self.assertIn("피터의 한마디", sheet)
+        for key, row in notes["ratings"].items():
+            for text in (sheet, prose):
+                self.assertTrue(REPORT["CRITERIA"][key][1] in text)
+                self.assertNotIn(DIGEST, text)
+                self.assertNotIn("PRIVATE", text)
+            self.assertIn(row["reason"], prose)
+            self.assertIn(str(row["score"]) + "/5", prose)
+        self.assertIn(notes["recheck"], prose)
+        self.assertTrue(notes["recheck"] not in sheet)
+        self.assertTrue(all(obs in sheet and obs in prose for obs in notes["observations"]))
+        self.assertIn("보류", prose)
+        self.assertIn("설치 보류", sheet)
+        raw = json.dumps(data, ensure_ascii=False).encode()
+        out = self.root / "deep.md"
+        args = (*self.pin, "--format", "md", "--output", out)
+        self.cli(raw, *args)
+        self.assertFalse(out.exists())
+        self.cli(raw, *args, "--with-notes", success=True)
+        self.assertEqual(out.read_text(encoding="utf-8"), prose)
+        for field in ("details", "comparison", "limits", "recheck"):
+            notes.pop(field)
+        self.assertIn("설치 보류", self.filled(data, "svg").decode())
+        with self.assertRaisesRegex(REPORT["Stop"], "deep_notes_required"):
+            self.filled(data, "md")
+
+    def handoff_data(self):
+        data = json.loads((ROOT / "assets/deep-example.json").read_bytes())
+        data["tree_sha256"] = DIGEST
+        data["notes"]["handoff"]["reviewed"] = list(range(1, len(FILES) + 1))
+        return data
+
+    def test_unknown_value_requires_an_unrated_explanation(self):
+        for language, unrated, reason in (("en", "Unrated", "No baseline available."),
+                                          ("ko", "미평가", "비교할 기존 도구를 확인하지 못했습니다.")):
+            for fmt, source in (("svg", self.form_data), ("md", self.form_data), ("md", self.handoff_data)):
+                data = source() | dict(language=language, value="Unknown")
+                rating = data["notes"]["ratings"]["value"]
+                with self.subTest(language=language, fmt=fmt, source=source.__name__):
+                    with self.assertRaisesRegex(REPORT["Stop"], "invalid_summary"):
+                        self.filled(data, fmt)
+                    rating.update(score=None, reason="", refs=[])
+                    with self.assertRaisesRegex(REPORT["Stop"], "invalid_summary"):
+                        self.filled(data, fmt)
+                    rating["reason"] = reason
+                    text = self.filled(data, fmt).decode()
+                    self.assertIn(unrated, text)
+                    self.assertIn(reason, text)
+
+    def test_ratings_distinguish_observations_on_the_same_line(self):
+        for fmt, source, second in (("svg", self.form_data, 2), ("md", self.form_data, 2),
+                                    ("md", self.handoff_data, 7)):
+            data = source() | dict(language="en")
+            data["evidence"][second-1] = data["evidence"][0] | dict(status="simulated")
+            rating = data["notes"]["ratings"]["value"]
+            for number in (1, second):
+                with self.subTest(fmt=fmt, source=source.__name__, ref=number):
+                    rating["refs"] = [number]
+                    text = self.filled(data, fmt).decode()
+                    eid = f"E{number:02}"
+                    if fmt == "svg":
+                        labels = [t.text for t in ElementTree.fromstring(text).findall("{*}text")]
+                        self.assertEqual(labels[labels.index("Ease of tailoring") - 1], eid)
+                        self.assertIn("E01 F1 / L5", text)
+                        self.assertIn("E02 F1 / L5", text)
+                    else:
+                        self.assertRegex(text, rf"\*\*Added value · 3/5\*\* +(?:· +)?`{eid}`")
+                        self.assertRegex(text, r"E01.*?\n{0,2}.*?`F1 / L5` · [*]*Inspected")
+                        self.assertRegex(text, rf"E{second:02}.*?\n{{0,2}}.*?`F1 / L5` · [*]*Simulated")
+        data = example()
+        first = data["evidence"][1]
+        data["evidence"] = [first, first | dict(status="simulated"), data["evidence"][0]]
+        for fmt in ("diagram", "html"):
+            text = self.render(data, fmt).decode()
+            self.assertIn("E01 F3 / L52", text)
+            self.assertIn("E02 F3 / L52", text)
+
+    def test_both_markdown_forms_disclose_review_limits(self):
+        for source in (self.form_data, self.handoff_data):
+            for language, labels in (
+                ("en", ("no guarantee", "independently verify observations", "guarantee review integrity")),
+                ("ko", ("보장할 수는 없습니다", "독립적으로 검증", "검수 무결성을 보장하지 않습니다")),
+            ):
+                text = self.filled(source() | dict(language=language), "md").decode()
+                for label in labels:
+                    self.assertIn(label, text)
+
+    def test_handoff_separates_ledger_cases_and_sheet_limits(self):
+        data = self.handoff_data()
+        notes = data["notes"]
+        text = self.filled(data, "md").decode()
+        self.assertIn("**E08**", text)
+        self.assertIn("### C03", text)
+        for case in notes["handoff"]["cases"]:
+            self.assertIn(case["pass"], text)
+        for item in notes["observations"]:
+            self.assertEqual(text.count(item), 1)
+        for private in ("PRIVATE", DIGEST, "a.txt"):
+            self.assertNotIn(private, text)
+        for fmt in ("svg", "pdf", "png", "diagram", "html"):
+            with self.assertRaises(REPORT["Stop"]):
+                self.filled(data, fmt)
+        notes["ratings"]["value"]["reason"] = "Prior workflow comparison. " * 20 + "End."
+        notes["observations"] = [("Supporting observation. " * 168) + "End." for _ in data["evidence"]]
+        raw = json.dumps(data, ensure_ascii=False).encode()
+        self.assertGreater(len(raw), 32768)
+        out = self.root / "handoff.md"
+        self.cli(raw, *self.pin, "--format", "md", "--with-notes", "--output", out, success=True)
+        text = out.read_text(encoding="utf-8")
+        self.assertIn(notes["ratings"]["value"]["reason"], text)
+        self.assertIn(notes["observations"][-1], text)
+        with self.assertRaises(REPORT["Stop"]):
+            self.filled(data, "svg")
+
+    def test_handoff_rejects_invalid_or_unsafe_evidence(self):
+        data = self.handoff_data()
+        h = data["notes"]["handoff"]
+        case = h["cases"][0]
+        for obj, key, value in [
+            (h, "reviewed", [1, 2]), (h, "reviewed", [True, 2, 3, 4, 5, 6]),
+            (h, "reviewed", [1, 2, 3, 4, 5, 6, 7]), (h, "cases", h["cases"][:2]),
+            (case, "refs", [1, 1]), (case, "refs", [0]), (case, "refs", [True]),
+            (case, "refs", [9]), (case, "pass", "https://example.invalid"),
+            (case, "title", "Header\n# Override"), (case, "change", "x\u202ey"),
+            (case, "role", "approve"), (h, "method", "X" * 4097),
+            (data, "eligibility", "Eligible"), (data["evidence"][-1], "line", 18),
+            (data["evidence"][-1], "file", 5),
+        ]:
+            old = obj[key]
+            obj[key] = value
+            with self.subTest(field=key), self.assertRaises(REPORT["Stop"]):
+                self.filled(data, "md")
+            obj[key] = old
+        case["untrusted"] = "Extra"
+        with self.assertRaises(REPORT["Stop"]):
+            self.filled(data, "md")
+
+    def test_handoff_coverage_and_decision_drivers(self):
+        data = self.handoff_data()
+        data.update(language="en", integrity="Unresolved")
+        notes = data["notes"]
+        notes["ratings"]["integrity"]["score"] = None
+        h = notes["handoff"]
+        h["reviewed"] = [1, 2]
+        data["evidence"][1]["finding"] = "gap"
+        text = self.filled(data, "md").decode()
+        self.assertIn("Outside the review · `F3` `F4` `F5` `F6`", text)
+        self.assertIn("Unrated", text)
+        h["reviewed"] = [1]
+        with self.assertRaises(REPORT["Stop"]):
+            self.filled(data, "md")
+        h["reviewed"] = [1, 2]
+        h["cases"][0]["role"] = "consider"
+        with self.assertRaises(REPORT["Stop"]):
+            self.filled(data, "md")
+        for extra in (dict(finding="dependency"), dict(finding="access"), dict(finding="disclosure"),
+                      {"from": "skill", "to": "unknown", "status": "inferred"}):
+            other = self.handoff_data()
+            other["evidence"][2].update(extra)
+            other["notes"]["handoff"]["cases"][1]["role"] = "consider"
+            with self.subTest(barrier=extra), self.assertRaises(REPORT["Stop"]):
+                self.filled(other, "md")
+        clean = self.handoff_data()
+        n = clean["notes"]
+        n["handoff"]["cases"] = [n["handoff"]["cases"][-1]]
+        n["handoff"]["cases"][0]["refs"] = [1]
+        clean["evidence"] = clean["evidence"][:1]
+        n["observations"] = n["observations"][:1]
+        for rating in n["ratings"].values():
+            rating.update(score=None, refs=[])
+        with self.assertRaises(REPORT["Stop"]):
+            self.filled(clean, "md")
+        clean.update(eligibility="Eligible", repair="Keep")
+        self.assertIn("유지할 동작", self.filled(clean, "md").decode())
+        with self.assertRaises(REPORT["Stop"]):
+            self.filled(clean, "svg")
+
+    def test_notes_protect_references_and_form(self):
+        data = self.form_data()
+        for bad in ("2025-02-29", "2026-14-01"):
+            with self.assertRaises(REPORT["Stop"]):
+                self.filled(data | {"notes": data["notes"] | {"date": bad}}, "md")
+        for field in ("<script>", "me@example.invalid", "www.example.invalid", "C:/private",
+                      "first\n# second", "a\u202eb", "가" * 80, "[site](link)"):
+            with self.assertRaises(REPORT["Stop"]):
+                self.filled(data | {"notes": data["notes"] | {"subject": field}}, "svg")
+        ratings = data["notes"]["ratings"]
+        original = ratings["integrity"]
+        for change in ({"score": False}, {"score": 6}, {"refs": [4]}, {"refs": []},
+                       {"refs": [1, 1]}, {"reason": "가" * 68}, {"style": "custom"}):
+            ratings["integrity"] = original | change
+            with self.assertRaises(REPORT["Stop"]):
+                self.filled(data, "md")
+        data.update(integrity="Manipulated", eligibility="Block")
+        data["evidence"][0]["finding"] = "manipulation"
+        ratings["integrity"] = original | dict(score=1, refs=[2])
+        with self.assertRaises(REPORT["Stop"]):
+            self.filled(data, "md")
+        ratings["integrity"]["refs"] = [1]
+        ratings["value"] = {"score": None, "reason": "기존 도구 확인 불가", "refs": []}
+        self.assertIn("미평가", self.filled(data, "md").decode())
 
     @unittest.skipUnless(sys.flags.no_site, "requires isolated stdlib")
     def test_missing_renderer_never_substitutes_another_format(self):
@@ -239,11 +463,51 @@ class ReportTests(unittest.TestCase):
                 self.render(example(), fmt)
 
     @unittest.skipIf(sys.flags.no_site, "optional local renderer")
+    def test_sheet_long_references_and_notices_fit_their_columns(self):
+        try:
+            import pymupdf as pdf
+        except ImportError:
+            self.skipTest("optional renderer unavailable")
+        atelier = REPORT["helper"]("atelier")
+        for lang in ("ko", "en"):
+            data = example() | dict(language=lang)
+            row = data["evidence"][2] | dict(file=512, line=2097152)
+            data["evidence"] = [row] * 6
+            sheet = REPORT["summary"](data, False)
+            sheet.update(subject="Summary", scores=REPORT["ratings"](data, sheet), advice=["Check."])
+            contents = atelier.document(atelier.form(sheet), "pdf", pdf)
+            with pdf.open(stream=contents, filetype="pdf") as doc:
+                page = doc[0]
+                self.assertIn("E06 F512 / L2097152", page.get_text())
+                spans = [span for block in page.get_text("dict")["blocks"] for line in block["lines"]
+                         for span in line["spans"] if span["text"].strip()]
+                for y in (543, 643, 805):
+                    boxes = sorted(span["bbox"] for span in spans if span["origin"][1] == y)
+                    self.assertGreaterEqual(len(boxes), 2)
+                    self.assertLessEqual(boxes[-1][2], 557)
+                    for previous, following in zip(boxes, boxes[1:]):
+                        self.assertLess(previous[2], following[0])
+
+    @unittest.skipIf(sys.flags.no_site, "optional local renderer")
     def test_one_page_and_matching_png(self):
         try:
             import pymupdf as pdf
         except ImportError:
             self.skipTest("optional renderer unavailable")
+        form = self.form_data()
+        form["value"] = "Unknown"
+        form["notes"]["ratings"]["value"].update(score=None, reason="비교 근거가 없습니다.", refs=[])
+        form["evidence"][1] = form["evidence"][0] | dict(status="simulated")
+        with pdf.open(stream=self.filled(form, "pdf"), filetype="pdf") as doc:
+            self.assertEqual(len(doc), 1)
+            self.assertFalse(doc[0].get_links())
+            self.assertIn(form["notes"]["subject"], doc[0].get_text())
+            for label in ("피터의 한마디", "미평가", "비교 근거가 없습니다.", "E01 F1 / L5", "E02 F1 / L5", "E01, E02, E03"):
+                self.assertIn(label, doc[0].get_text())
+            for font in ("Gowun", "Nanum"):
+                self.assertIn(font, str(doc[0].get_fonts()))
+            self.assertEqual(doc[0].get_pixmap(matrix=pdf.Matrix(2, 2)).samples,
+                             pdf.Pixmap(self.filled(form, "png")).samples)
         data = example() | {"integrity": "Manipulated", "value": "Conditional", "repair": "Missing evidence"}
         data["evidence"] += [data["evidence"][1] | dict(finding=name, line=line)
                              for line, name in enumerate(("manipulation", "gap"), 1)]

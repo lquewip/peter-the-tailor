@@ -1,0 +1,18 @@
+Embedded type for offline report output
+
+Source revision in google/fonts
+ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9
+
+The files below are unmodified TrueType fonts stored in gzip containers.
+They remain under the SIL Open Font License 1.1, separately from the Peter
+the Tailor license. Retain the corresponding copyright and license files.
+
+Gowun Batang Regular
+https://github.com/google/fonts/tree/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/gowunbatang
+License file  gowunbatang-OFL.txt
+Original TTF  466c593e7147412e748af4856d5ad14709b5a860bdf62b9c2546f2c5874e9849
+
+Nanum Pen Script Regular
+https://github.com/google/fonts/tree/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/nanumpenscript
+License file  nanumpenscript-OFL.txt
+Original TTF  6f0d1ab29c7894010dc88831fb7a0a51edb79136e450344183de5b1a8b52bd43

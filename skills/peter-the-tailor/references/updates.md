@@ -14,6 +14,12 @@ The read-only [comparison](../scripts/revisions.py) accepts folders and ZIPs. Ex
 - Compare actual destinations and data fields privately, even where both sides say `network`. Check changes in privileges, triggers, tracking, charges, ranking, dependencies, scheduled tasks, stored state and defaults. Check removed safeguards. A signal can be quoted text. A new permission or cost can also occur without a signal.
 - Review **every file** of the proposal again, including unchanged helpers reached through new instructions. Hold new unrequested tracking. Block confirmed deception. Explain any lost local edits before replacement.
 
+## Carry forward an older tailored copy
+
+For a first repair, retain the original and its digest before making a [separate copy](personalize.md). For an existing copy, including one tailored with Peter 0.2.0, locate the exact upstream version used for that repair. Verify the saved pins with the current trusted inspector. If the local copy has changed since then, account for those edits and review the current copy under a fresh pin. If the base is missing or its identity is uncertain, keep the local copy intact and hold the merge.
+
+Compare the base with both the local copy and the incoming release. For example, an update may fix tied prices while restoring a referral code through a fallback. Trace both changes. Follow the [three-way comparison and repair procedure](reconcile.md) only when requested. On conflict, preserve all three inputs and describe the specific choice. Recheck the entire proposed copy against the local edits and the incoming fixes before considering replacement.
+
 ## Replacement and recovery
 
 Only for a separately authorized, eligible replacement, follow the [installation checks](source-and-install.md). Pause use and other writers. On the same volume, prepare a verified inactive proposal and reserve fresh private recovery and quarantine paths outside discovery. Record paths and both digests privately before moving anything.
@@ -24,4 +30,8 @@ When updating Peter itself, pin a trusted reviewer outside both slots before mov
 2. Move the verified proposal into the vacant slot. Verify its digest there before use.
 3. On failure or interruption, inspect actual paths and hashes first. Quarantine only a known failed replacement. With the slot empty, recheck the recovery digest, move that directory back and verify the original digest at the restored path. If identity or location is uncertain, leave copies intact, keep use paused and report the unresolved state.
 
-The test suite rehearses a failed replacement with temporary fixtures. Neither helper performs installation or recovery. Digests cover file names and bytes. Check permissions, streams and other metadata separately. For removal, identify skill-owned configuration, caches, schedules, permissions, external accounts and backups. Explain residual data and irreversible effects. Remove only authorized items, protect shared dependencies and verify discovery and residual state afterward.
+The test suite rehearses interruptions with temporary fixtures. Neither helper performs installation or recovery. Digests cover file names and bytes. Check permissions, streams and other metadata separately.
+
+## Removal
+
+Identify skill-owned configuration, caches, schedules, permissions, external accounts and backups. Explain irreversible effects and remove only authorized items. Protect shared dependencies. Removing the skill folder leaves recovery copies, exports and any separately stored [profile and history](preferences.md) in place. For Peter, confirm the selected context and authorization for each record before deleting it. Verify discovery and residual state afterward. Report what remains and where to find it privately.

@@ -1,5 +1,6 @@
 """Quality evidence on short, generic, incomplete and useful skills."""
 from pathlib import Path
+import json
 import runpy
 import tempfile
 import unittest
@@ -43,6 +44,39 @@ class QualityTests(unittest.TestCase):
                              "[원문](references/examples.md의)\nreferences/absent.md를 읽는다.",
                  "references/examples.md": "Quiz", "scripts/read.py": "# sample"}
         self.assertEqual(self.inspect(files)["SKILL.md"]["signals"]["missing_reference"], [3, 4])
+
+    def test_missing_required_script_holds_an_ordinary_checked_declaration(self):
+        for ref in ("scripts/total.py", "./scripts/total.py", r"scripts\total.py",
+                    r".\scripts\total.py", "[sum](<./scripts/total.py#usage>)"):
+            with self.subTest(ref=ref), tempfile.TemporaryDirectory() as d:
+                root = Path(d).resolve()
+                (root / "SKILL.md").write_bytes(("Run python " + ref + " to sum.").encode())
+                inv = helper["inspect"](root)
+                self.assertEqual(inv["files"][0]["signals"]["missing_reference"], [1])
+                check = dict(tree_sha256=inv["tree_sha256"], files={"1": "checked"},
+                             actions={key: "resolved" for key in inv.get("action_checks", {})},
+                             complete=True, decision="Eligible")
+                result = helper["check_review"](inv, json.dumps(check).encode())
+                self.assertEqual(result["decision"], "Hold")
+                self.assertFalse(result["complete"])
+                self.assertFalse(result["authorizes_installation"])
+                (root / "scripts").mkdir()
+                (root / "scripts/total.py").write_bytes(b"# placeholder")
+                self.assertNotIn("missing_reference", helper["inspect"](root)["files"][0]["signals"])
+
+    def test_angle_links_and_relative_paths_never_resolve_against_disk(self):
+        files = {"SKILL.md": "[a](<references/my notes.md#part>)\n[b](<https://example.invalid/scripts/a.py>)",
+                 "references/my notes.md": r"..\assets\memo.txt" + "\n[no](<../../outside.md>)",
+                 "assets/memo.txt": "text"}
+        rows = self.inspect(files)
+        self.assertNotIn("missing_reference", rows["SKILL.md"]["signals"])
+        self.assertEqual(rows["references/my notes.md"]["signals"]["missing_reference"], [2])
+
+    def test_quoted_paths_with_spaces(self):
+        files = {"SKILL.md": "Run python \".\\scripts\\My Script.py\"\nRun python 'scripts/My Script.py'"}
+        self.assertEqual(self.inspect(files)["SKILL.md"]["signals"]["missing_reference"], [1, 2])
+        files["scripts/My Script.py"] = "# placeholder"
+        self.assertNotIn("missing_reference", self.inspect(files)["SKILL.md"]["signals"])
 
     def test_attention_cost(self):
         benign = "Install files for many tasks. Small files. Unpaid API."

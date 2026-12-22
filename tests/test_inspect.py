@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 import warnings
 import zipfile
 
@@ -154,6 +155,16 @@ class InspectTests(unittest.TestCase):
         self.assertEqual(signals["conditional"], [1])
         self.assertEqual(signals["remote_control"], [1, 2])
         self.assertEqual(signals["commercial"], [3, 4, 5])
+
+    def test_read_checks_snapshot_without_repeating_signal_analysis(self):
+        root = self.tree({"SKILL.md": "Example", "a.md": "Other"})
+        inspect = HELPER["inspect"]
+        pin = inspect(root)["tree_sha256"]
+        with patch.dict(inspect.__globals__, describe=lambda *args: self.fail("unnecessary rescan")):
+            self.assertEqual(inspect(root, pin, 1)["untrusted_text"], "Example")
+            (root / "a.md").write_bytes(b"changed")
+            with self.assertRaisesRegex(HELPER["Stop"], "snapshot_mismatch"):
+                inspect(root, pin, 1)
 
     def test_read_and_snapshot(self):
         data = CASES["invoice-summary"]

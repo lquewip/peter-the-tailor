@@ -34,20 +34,34 @@ def merge_file(name, base, local, new):
     result = []
     cursor = 0
     previous_start = None
+    previous_keys = set()
     for start, end, replacement in sorted(patches):
         if start < cursor or start == previous_start:
             raise Conflict("overlapping_edits", name, base_line=start + 1)
         result.extend(base[cursor:start])
+        # A shared insertion can be grouped with a different adjacent edit on
+        # each side. Without an unchanged line between them, don't guess intent.
+        keys = set(normalized_rows(replacement, len(result) + 1))
+        keys.discard("")
+        if start == cursor and not previous_keys.isdisjoint(keys):
+            raise Conflict("ambiguous_adjacent_edits", name, base_line=start + 1)
+        previous_keys = keys
         result.extend(replacement)
         previous_start, cursor = start, end
     result.extend(base[cursor:])
-    if "".join(result).splitlines(keepends=True) != result:
+    if rev.lines("".join(result).encode()) != result:
         raise Conflict("line_boundary_changed", name)
     return result
 
 
-def normalized(line):
+def normalized(line, number):
+    if number == 1:
+        line = line.removeprefix("\ufeff")
     return " ".join(unicodedata.normalize("NFKC", line).casefold().split())
+
+
+def normalized_rows(rows, first=1):
+    return (normalized(line, number) for number, line in enumerate(rows, first))
 
 
 def signal_entries(tree):
@@ -57,7 +71,7 @@ def signal_entries(tree):
         for label in inventory.path_signals(name):
             yield (name, None, label), None
         for number, labels in rev.signal_map(name, files, rows).items():
-            key = normalized(rows[number - 1])
+            key = normalized(rows[number - 1], number)
             for label in sorted(labels):
                 yield (name, key, label), number
 
@@ -82,9 +96,8 @@ def check_returns(base, local, merged):
     # Match across paths so a renamed script cannot silently restore a removed line.
     removed = set()
     for name, rows in base.items():
-        kept = Counter(map(normalized, local.get(name, [])))
-        for line in rows:
-            key = normalized(line)
+        kept = Counter(normalized_rows(local.get(name, [])))
+        for key in normalized_rows(rows):
             if kept[key]:
                 kept[key] -= 1
             elif key:
@@ -92,9 +105,8 @@ def check_returns(base, local, merged):
     if not removed:
         return
     for name, rows in merged.items():
-        kept = Counter(map(normalized, local.get(name, [])))
-        for number, line in enumerate(rows, 1):
-            key = normalized(line)
+        kept = Counter(normalized_rows(local.get(name, [])))
+        for number, key in enumerate(normalized_rows(rows), 1):
             if kept[key]:
                 kept[key] -= 1
                 continue
@@ -102,10 +114,22 @@ def check_returns(base, local, merged):
                 raise Conflict("possible_reintroduction", name, proposed_line=number, signals=[])
 
 
+def check_text(name, data):
+    if any(part.casefold() in (".git", ".agents", ".codex") for part in name.split("/")):
+        raise Stop("embedded_configuration")
+    text = inventory.decode(data)
+    if text is None or (name.lower().endswith((".py", ".pyw")) and not inventory.python_utf8(data)):
+        raise Stop("requires_format_review")
+    for _ in inventory.checked_lines(text):
+        pass
+    return text
+
+
 def read_tree(path, pin):
     tree = {}
     remaining = 50000
     for name, data in rev.pinned(path, pin).items():
+        check_text(name, data)
         tree[name] = rev.lines(data)
         remaining -= len(tree[name])
         if remaining < 0:
@@ -121,6 +145,7 @@ def merge(base, local, new):
         rows = merge_file(name, base.get(name), local.get(name), new.get(name))
         if rows is not None:
             data = "".join(rows).encode()
+            check_text(name, data)
             check.register(name, False, len(data))
             merged[name], files[name] = rows, data
     check_returns(base, local, merged)

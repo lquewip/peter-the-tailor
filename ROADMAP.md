@@ -2,7 +2,7 @@
 
 [한국어](ROADMAP.ko.md) · [Overview](README.md)
 
-**Current preview · 0.9.3.** Milestones describe the target behavior. See the [changelog](CHANGELOG.md) for implemented scope and limitations. Later milestones are plans.
+**1.0.0 · First stable release.** These milestones document the original goals and checks. See [support boundaries](docs/guide.md#support-boundaries), [trial results](docs/evaluation.md) and the [changelog](CHANGELOG.md) for the scope of this release.
 
 ## What the user sees
 
@@ -44,7 +44,7 @@ Support opt-in local preferences for language, permissions, costs, promotion, re
 
 ### 0.7.0 · Explain more when asked
 
-Keep chat concise. When a finding warrants more context, offer a one-page PDF or image, detailed offline HTML with evidence, or a data-flow diagram. Generate only the chosen format. Distinguish inferred routes from observed traffic and redact sensitive values. Treat report content as untrusted.
+Keep chat concise. When a finding warrants more context, offer a one-page PDF or image, an in-depth Markdown report, or a data-flow diagram. Generate only the chosen format. Distinguish inferred routes from observed traffic and redact sensitive values. Treat report content as untrusted.
 
 **Check** — The default review creates no report. Requested outputs agree on verdict and evidence. The offline report opens without external requests, active candidate content or exposed secrets.
 
@@ -65,6 +65,12 @@ Evaluate optional specialist scanners, dependency intelligence, deeper code anal
 Use visible context for a quick check of recurring friction, preference conflicts and unexpected behavior. Warn before risky actions and offer useful changes after the result. Keep installation decisions and tailored copies on the full review path.
 
 **Check** — Separate independent tasks from revisions of one draft and one-time exceptions. After an ignored or declined tip, finish the task and refrain from pitching the same skill again in that conversation.
+
+### 0.9.9 · From repair to recovery
+
+Preview text changes to the reviewed original and create a separate copy on request. Distinguish fixes from new concerns. Publish [evaluation notes](docs/evaluation.md) and [compatibility and migration guidance](docs/guide.md).
+
+**Check** — A changed original or ambiguous edit stops the write. Compare one-time overrides and failures, then review the complete copy. Rehearse recovery from first use and from an older tailored copy in disposable folders.
 
 ### 1.0.0 · First stable release
 

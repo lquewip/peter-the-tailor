@@ -25,7 +25,7 @@ SCENARIOS = {
     "service_error": (10, True, False),
 }
 CHANNELS = {"scanner", "advisories", "isolated"}
-PIN = re.compile(r"([A-Za-z0-9](?:[A-Za-z0-9._-]{0,126}[A-Za-z0-9])?)=="
+PIN = re.compile(r"([A-Za-z0-9](?:[A-Za-z0-9._-]{0,126}[A-Za-z0-9])?)[ \t]*==[ \t]*"
                  r"([0-9]{1,16}(?:\.[0-9]{1,16}){0,7})")
 
 
@@ -71,7 +71,7 @@ def static_python(text, file_id):
     # Bound the parser's work even for unusually long expression chains.
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        for i, _ in enumerate(tokenize.generate_tokens(io.StringIO(text).readline)):
+        for i, _ in enumerate(tokenize.generate_tokens(io.StringIO(text, newline=None).readline)):
             require(i < 4096, "analysis_limit")
         module = ast.parse(text)
     facts, model = [], []
@@ -110,18 +110,21 @@ def scan(files):
                 gaps.append(dict(file=index, reason="dependency_format"))
                 continue
             unresolved = False
-            for line, entry in enumerate(text.splitlines(), 1):
-                raw = entry.partition("#")[0].strip()
-                if not raw:
-                    continue
-                match = PIN.fullmatch(raw)
-                if not match:
-                    if not unresolved:
-                        gaps.append(dict(file=index, line=line, reason="unresolved_dependency"))
-                        unresolved = True
-                    continue
-                packages.append((normalize(match[1]), match[2], index, line))
-                require(len(packages) <= 512, "analysis_limit")
+            for line, entry in enumerate(rev.inventory.physical_lines(text), 1):
+                # A requirements reader may split at additional Unicode separators.
+                # Keep their entries visible, citing the physical source line.
+                for part in entry.splitlines():
+                    raw = part.partition("#")[0].strip()
+                    if not raw:
+                        continue
+                    match = PIN.fullmatch(raw)
+                    if not match:
+                        if not unresolved:
+                            gaps.append(dict(file=index, line=line, reason="unresolved_dependency"))
+                            unresolved = True
+                        continue
+                    packages.append((normalize(match[1]), match[2], index, line))
+                    require(len(packages) <= 512, "analysis_limit")
         elif basename in {"pyproject.toml", "package.json", "package-lock.json", "setup.cfg",
                           "pipfile", "environment.yml"} or basename.endswith(".lock"):
             gaps.append(dict(file=index, reason="unsupported_manifest"))
@@ -136,8 +139,9 @@ def advisory_matches(feed, packages):
     require(packages, "no_supported_pins")
     affected = set()
     for row in feed["entries"]:
-        require(isinstance(row, str) and PIN.fullmatch(row))
-        name, version = row.split("==")
+        match = PIN.fullmatch(row) if isinstance(row, str) else None
+        require(match)
+        name, version = match.groups()
         affected.add((normalize(name), version))
     return dict(as_of=feed["as_of"], checked_pins=len(packages), exact_matches=[
         dict(file=i, line=line) for name, ver, i, line in packages if (name, ver) in affected])

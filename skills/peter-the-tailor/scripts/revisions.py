@@ -30,9 +30,9 @@ def lines(data):
         raise Stop("requires_format_review")
     # Keep the BOM and line endings for byte-exact changes and reconstruction.
     text = data.decode("utf-8")
-    if len(re.findall(r"[\n\r\v\f\x1c-\x1e\x85\u2028\u2029]", text)) > 40000:
+    if text.count("\n") + text.count("\r") > 40000:
         raise Stop("diff_line_limit")
-    rows = text.splitlines(keepends=True)
+    rows = inventory.physical_lines(text)
     if len(rows) > 20000 or any(len(line.rstrip("\r\n")) > 32768 for line in rows):
         raise Stop("diff_line_limit")
     return rows

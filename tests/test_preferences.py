@@ -85,6 +85,17 @@ class Settings(unittest.TestCase):
         self.run_tool("delete")
         self.assertFalse(self.run_tool()["stored"])
 
+    def test_invalid_format_is_never_read_replaced_or_deleted(self):
+        path = self.root / "peter-work-profile.json"
+        for version in (True, 1.0, "1", 2):
+            original = json.dumps(dict(format=version, context="work", kind="profile",
+                                       data={"language": "ko"})).encode()
+            path.write_bytes(original)
+            for action in ("show", "replace", "reset", "delete"):
+                with self.subTest(version=version, action=action):
+                    self.run_tool(action, {"language": "en"}, ok=False)
+                    self.assertEqual(path.read_bytes(), original)
+
     def test_unrecognized_and_linked_state_untouched(self):
         file = self.root / "peter-work-profile.json"
         file.write_bytes(b"unrelated")

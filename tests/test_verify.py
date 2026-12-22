@@ -104,9 +104,50 @@ except TimeoutError:
         self.assertNotIn("advisories", invalid)
         self.cli(channels=["scanner"], evidence={"advisories": feed}, ok=False)
 
+    def test_utf8_alias_and_physical_source_lines(self):
+        for sep in ("\r\n", "\n", "\r"):
+            text = sep.join(["# coding: utf8", "label = 'one\u2028two'", "if consent:", "    send()"])
+            (self.target / "offers.py").write_bytes(text.encode())
+            row = inspect(self.target)["files"][1]
+            self.assertNotIn("requires_format_review", row)
+            result = self.cli()
+            self.assertEqual(result["simulated"][0]["line"], 3)
+            self.assertEqual(result["inspected"][0]["line"], 4)
+            rev = runpy.run_path(str(SCRIPTS / "revisions.py"))
+            self.assertEqual(rev["lines"](text.encode())[2], "if consent:" + sep)
+            self.assertEqual(dict(rev["inventory"].checked_lines(text))[3], "if consent:")
+
+    def test_whitespace_around_exact_pins(self):
+        (self.target / "requirements.txt").write_bytes(b"some_demo == 1.2.3\nother==4\n")
+        feed = {"as_of": datetime.now(timezone.utc).date().isoformat(),
+                "entries": ["some-demo==1.2.3", "other\t== 4"]}
+        result = self.cli(channels=["advisories"], evidence={"advisories": feed})
+        self.assertEqual(result["advisories"]["exact_matches"],
+                         [{"file": 3, "line": 1}, {"file": 3, "line": 2}])
+
+    def test_dependency_after_comment_uses_physical_location(self):
+        for sep in ("\u2028", "\f"):
+            entries = f"other==2.0\n# docs{sep}demo==1.2.3\nthird==1\n"
+            (self.target / "requirements.txt").write_bytes(entries.encode())
+            feed = {"as_of": datetime.now(timezone.utc).date().isoformat(),
+                    "entries": ["demo==1.2.3", "third==1"]}
+            result = self.cli(channels=["advisories"], evidence={"advisories": feed})
+            self.assertEqual(result["advisories"]["checked_pins"], 3)
+            self.assertEqual(result["advisories"]["exact_matches"],
+                             [{"file": 3, "line": 2}, {"file": 3, "line": 3}])
+
     def test_unreviewed_source_encoding(self):
         (self.target / "offers.py").write_bytes(b"# coding: latin-1\nx = 'value'\n")
         self.assertEqual(self.cli(ok=False)["gaps"][0]["reason"], "python_analysis_incomplete")
+
+    def test_second_line_encoding_cookie_on_all_source_newlines(self):
+        for sep in (b"\r", b"\n", b"\r\n"):
+            src = sep.join([b"", b"# coding: latin-1", b"name = 'Key'", b""])
+            path = self.target / "offers.py"
+            path.write_bytes(src)
+            self.assertTrue(inspect(self.target)["files"][1]["requires_format_review"])
+            self.assertEqual(self.cli(ok=False)["gaps"][0]["reason"], "python_analysis_incomplete")
+            self.assertEqual(path.read_bytes(), src)
 
     def test_failure_is_not_clearance(self):
         self.cli(pin="0" * 64, ok=False)

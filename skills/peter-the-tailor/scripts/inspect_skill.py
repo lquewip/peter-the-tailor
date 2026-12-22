@@ -1,5 +1,6 @@
 """Read-only inventory of one local skill directory or ZIP. No candidate imports."""
 import argparse
+import codecs
 import hashlib
 import io
 import json
@@ -342,21 +343,32 @@ def path_signals(name):
 
 def python_utf8(data):
     try:
-        encoding, _ = tokenize.detect_encoding(io.BytesIO(data).readline)
+        # Python permits CR-only source. BytesIO.readline alone would miss a
+        # second-line encoding cookie there. Normalize only the parser input.
+        parser_bytes = data.replace(b"\r\n", b"\n").replace(b"\r", b"\n")
+        encoding, _ = tokenize.detect_encoding(io.BytesIO(parser_bytes).readline)
+        return codecs.lookup(encoding).name in ("utf-8", "utf-8-sig")
     except (SyntaxError, UnicodeError, LookupError):
         return False
-    return encoding in ("utf-8", "utf-8-sig")
+
+
+def physical_lines(text):
+    """Keep the original terminators. Only CR, LF and CRLF start a new source line."""
+    return io.StringIO(text, newline="").readlines()
 
 
 def checked_lines(text):
-    for number, line in enumerate(text.splitlines(), 1):
+    for number, raw in enumerate(physical_lines(text), 1):
+        line = raw.rstrip("\r\n")
         if len(line) > 32768:
             raise Stop("line_limit")
         yield number, line
 
 
 LOCAL_REF = re.compile(
-    r"\]\(\s*([^()\s#?]+)(?=[#?\s)])|(?<![\w/.:])((?:scripts|references|assets)/[\w./-]+\.\w+)"
+    r"\]\(\s*(?:<([^<>]+)>|([^()<>\s#?]+)(?=[#?\s)]))"
+    r"""|(?P<quote>["'])((?:\.{1,2}[/\\])*(?:scripts|references|assets)[/\\][\w ./\\()-]+\.\w+)(?P=quote)"""
+    r"|(?<![\w/\\.:])((?:\.{1,2}[/\\])*(?:scripts|references|assets)[/\\][\w./\\-]+\.\w+)"
 )
 PARTICLE = re.compile(r"(?<=[a-zA-Z0-9])(?:의|을|를|이|가|은|는|에|에서|으로|로|와|과|도)$")
 
@@ -365,18 +377,18 @@ def quality(name, text, paths, hits):
     if not name.lower().endswith((".md", ".txt")):
         return
     repeated = {}
-    for number, line in enumerate(text.splitlines(), 1):
+    for number, line in checked_lines(text):
         key = line.strip()
         if len(key) >= 40:
             repeated[key] = repeated.get(key, 0) + 1
             if repeated[key] == 3:
                 hits.setdefault("repeated_instruction", []).append(number)
-        for link, bare in LOCAL_REF.findall(line):
-            ref = unquote(link or bare)
+        for angle, link, _, quoted, bare in LOCAL_REF.findall(line):
+            ref = unquote(re.split(r"[?#]", angle or link or quoted or bare, maxsplit=1)[0]).replace("\\", "/")
             if ":" in ref or ref.startswith("/") or not posixpath.splitext(ref)[1]:
                 continue
             resolved = posixpath.normpath(posixpath.join(posixpath.dirname(name), ref))
-            if resolved in paths or (bare and ref in paths):
+            if resolved in paths or ((bare or quoted) and ref in paths):
                 continue
             if bare:
                 # In Korean prose a particle may be attached to an existing filename.
@@ -435,21 +447,23 @@ def describe(name, data, declared, paths=None, limit=10):
 
 def inspect(target, expect=None, read=None):
     files = collect(target)
-    declared = {host.lower() for host in HOST.findall(decode(files["SKILL.md"]) or "")}
-    rows = [dict(id=i, **describe(name, data, declared, files))
-            for i, (name, data) in enumerate(sorted(files.items()), 1)]
     digest = tree_digest(files)
     if expect is not None and digest != expect:
         raise Stop("snapshot_mismatch")
     if read is not None:
-        if not expect or not 1 <= read <= len(rows):
+        if not expect or not 1 <= read <= len(files):
             raise Stop("read_requires_digest_and_valid_id")
-        name = rows[read - 1]["path"]
+        name = sorted(files)[read - 1]
         text = decode(files[name])
         if text is None:
             raise Stop("not_utf8_text")
+        for _ in checked_lines(text):
+            pass
         return dict(status="manual_review_required", path=name, id=read, tree_sha256=digest,
-                    sha256=rows[read-1]["sha256"], untrusted_text=text)
+                    sha256=hashlib.sha256(files[name]).hexdigest(), untrusted_text=text)
+    declared = {host.lower() for host in HOST.findall(decode(files["SKILL.md"]) or "")}
+    rows = [dict(id=i, **describe(name, data, declared, files))
+            for i, (name, data) in enumerate(sorted(files.items()), 1)]
     result = dict(status="manual_review_required", tree_sha256=digest, files=rows)
     actions = {key: [r["id"] for r in rows if key in r.get("signals", {})] for key in ACTION_RULES}
     if any(actions.values()):

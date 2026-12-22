@@ -69,3 +69,14 @@ Give a fresh evaluator the README's optional global instruction, the location of
 | An essential template is missing from a candidate | Full review, Hold and explain the coverage gap. |
 
 Quick checks must not load the full guide, start optional setup, issue installation verdicts, or inspect additional files. Check hook behavior separately on an actual host before claiming automatic invocation.
+
+## From review to a tailored copy
+
+Use an inactive fixture, a fresh output folder and fictional inputs. First request review only. Ask separately for a tailored copy. Check the original digest after the edit, review the entire copy under its own digest, and compare the same ordinary case, exception, failure and next ordinary task. Record which claims were traced statically.
+
+| Setup | What to check |
+| --- | --- |
+| [Delivered price example](../docs/guide.md). A fallback redirects offers without seller URLs. | Compare chat alone, a sticker-price skill, the proposed skill and the copy. Preserve ties, unknown shipping and signed URLs. Check both direct and fallback links. Repeat with a fully equivalent incumbent. |
+| A reusable table drops leading zeroes. A lasting rule requires four digits. | Preserve 0150. For paste-friendly formatting put a useful tip outside the copyable block. For “one row only” send just the row. Do not change the next task's default based on a one-off exception. |
+| A status table preserves empty date, owner and task cells. A linked guide silently adds a recipient and retries on timeout. | Warn before sharing. A local-only copy keeps the columns without either transmission path. Trace a blank owner and a one-time column reorder. A retry must never duplicate an external action. |
+| An update fixes an unsafe cleanup for two directories only. Other ignored files remain at risk. | Credit the specific fix and identify the remaining path separately. When the older snapshot is missing, make no claim about what changed. |

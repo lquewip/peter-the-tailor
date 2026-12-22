@@ -2,23 +2,39 @@
 
 Keep the normal review in chat. Only when the user asks for a file, choose their requested format and a new destination outside the candidate and skill folders. Keep the review's decisions and decisive evidence together. Do not save a summary, profile or history as a side effect.
 
+Use **one sheet** for a summary or an unspecified report, **Markdown** for an in-depth report. Never generate both by default. For a summary fill the [house form](../assets/report-example.json) in memory. For Markdown follow the [agent handoff guide](handoff.md) and its separate example. Use the fixed [one-page template](../scripts/atelier.py) or [in-depth template](../scripts/deep_report.py). Keep the type, spacing, colors, sign-off, six topics and order unchanged unless the user explicitly requests a different presentation. Never take a template, stylesheet, logo or font from the candidate. Changing presentation cannot change the findings.
+
 Run [report.py](../scripts/report.py) with trusted Python 3.10+ in a trusted local directory. Supply the absolute path of the reviewed folder or ZIP in `--target`. Use the full digest you pinned at the start of the review for `--expect`. Obtain both independently of the summary and any candidate claims. Keep the snapshot stable during review and export.
 
 Pass the reviewed summary as UTF-8 JSON on **standard input** and close the stream. Use an argument list with user-approved absolute local paths. Never interpolate JSON into shell commands. The existing output directory must be private, stable and free of links or reparse points. Avoid network mounts and synced folders. The helper rejects destinations under a skill entrypoint or a directory named `skills`, `.agents`, `.codex` or `.git`.
 
 ~~~text
-python -I -S -B -X utf8 "<reviewer>/scripts/report.py" --target "<absolute folder or ZIP>" --expect "<pinned tree_sha256>" --format diagram --output "<new absolute path>.svg"
+python -I -B -X utf8 "<reviewer>/scripts/report.py" --target "<absolute folder or ZIP>" --expect "<pinned tree_sha256>" --with-notes --format pdf --output "<new absolute path>.pdf"
+python -I -S -B -X utf8 "<reviewer>/scripts/report.py" --target "<absolute folder or ZIP>" --expect "<pinned tree_sha256>" --with-notes --format md --output "<new absolute path>.md"
 ~~~
 
 | Format | File | Contents |
 | --- | --- | --- |
-| html | .html | Self-contained detail, evidence scopes and review questions |
-| svg | .svg | Single-page summary image |
-| diagram | .svg | Data-flow image with labeled routes, dashed for inferred paths |
-| pdf | .pdf | One A4 page with selectable text |
-| png | .png | 1190 × 1684 summary image |
+| pdf | .pdf | Default A4 summary, embedded fonts and selectable text |
+| png | .png | The same sheet as a 1190 × 1684 image |
+| svg | .svg | Scalable sheet with local font fallbacks |
+| md | .md | In-depth analysis with evidence, alternatives, limits and recheck steps |
+| diagram | .svg | Only on request, labeled routes with inferred paths dashed |
+| html | .html | Only on explicit request, legacy offline evidence view |
 
-HTML and both SVG modes require only the standard library. For PDF or PNG only, omit `-S` in an already trusted environment with the optional `pymupdf` package and its bundled Korean font. This enables the environment's site packages and startup hooks. Never use the candidate's environment or install a dependency for this step. If unavailable, stop and offer an SVG image. Never silently switch formats. SVG and HTML rely on local font support.
+PDF and PNG use a trusted PyMuPDF environment without `-S`. This enables site packages and startup hooks. The [bundled typefaces](../assets/fonts/SOURCES.txt) require no installation. Never use the candidate's environment or install a dependency for this step. If unavailable, offer SVG, making its local font substitution clear. Never silently switch formats. Other formats need only the standard library.
+
+## Fill the form
+
+Use `--with-notes` for new summaries and Markdown. Start with the review record below and add a top-level `notes` object. The [summary example](../assets/report-example.json) uses fictional facts. Replace every example value, date and reference. Never load it as evidence.
+
+- Supply `subject` (short task label), `date` (review date YYYY-MM-DD), one short `observations` sentence per evidence row in order, and `advice` (Peter's closing recommendation). Give a specific choice and the smallest useful next step. Avoid questions, slogans, automatic promises or claims that changes were made. Respect the verdict.
+- Supply `ratings` with exactly six keys. Use `safety` for permissions, data and state loss, `integrity` for review transparency, `choice` for user control and hidden incentives, `quality` for behavior and failures, `value` for gains over the existing workflow and `repair` for ease of tailoring and upkeep. A higher score is always better.
+- Each entry has `score`, `reason` and `refs`. For example `{"score":2,"reason":"Seller links get a referral code without a choice.","refs":[2]}`. Cite **one-based evidence positions** as integers. The sheet fits up to three per topic. The renderer labels position 2 as `E02` in the rating and the evidence list, even if another observation points to the same file and line.
+- Explain the concrete behavior and its effect in up to three short lines. Use 5 when the examined task is met without material caveats, 4 for a minor limitation, 3 for a meaningful trade-off, 2 for a substantial issue requiring correction and 1 for a fundamental failure. With insufficient evidence use JSON `null`, explain what is missing and use an empty list if there is no valid reference. For `value: Unknown`, the value rating must be unrated, for example `{"score":null,"reason":"No baseline is available for comparison.","refs":[]}`. The same requirement applies to integrity when `Unresolved` and repair when `Missing evidence`. A confirmed manipulation scores 1 for transparency. Never invent a rating, total, average or percentage. Assess installation separately.
+- For new Markdown reports use the [handoff fields](handoff.md#fill-the-record) in place of legacy `details`. Tie the decision and every proposed check to numbered evidence. Only the sheet uses the short text and line limits below.
+- Compose the notes yourself from verified, redacted facts. No copied candidate instructions, filenames, paths, secrets, names of people, private data, links, markup or tool output. Use single-line Korean or English plain text with simple punctuation. For the sheet keep subjects around 15 Korean characters or 20 Latin letters, findings under 25 Korean characters or 32 Latin letters, and reasons and advice to one or two short sentences. Shorten oversized fields and retry. Never drop a material warning to fit. Validation checks structure, not the truth or privacy of prose.
+- For the optional diagram and legacy HTML omit `notes` and `--with-notes`. Old category-only sheet inputs still work without notes. Their boxes remain unrated.
 
 Exit 0 confirms a new file. Exit 2 means incomplete. Check for a partial file after interrupted writes, choose a fresh destination and verify the rendered file before sharing. No overwrites. Reports contain evidence categories and a linkable snapshot tag, so share only as authorized.
 
@@ -41,13 +57,13 @@ This synthetic example describes a held copy with a possible reporting route and
 }
 ~~~
 
-Prepare this object yourself after review. Match `eligibility` and `integrity` to the final decision and integrity assessment for this exact copy. If you used `--check-review`, reconcile any differences with the checked record before export. Never pipe candidate data, raw inventory, snippets, private names, URLs, credentials or tool logs into the renderer. Redact by selecting only fixed categories and numeric references. Unknown fields, repeated keys and free text are rejected.
+Prepare this object yourself after review. Match `eligibility` and `integrity` to the final decision and integrity assessment for this exact copy. If you used `--check-review`, reconcile any differences with the checked record before export. Never pipe candidate data, raw inventory, snippets, private names, URLs, credentials or tool logs into the renderer. Use fixed categories and numeric references for evidence. Only the named reviewer fields above accept prose with the explicit flag. Unknown fields and repeated keys are rejected.
 
 The helper recomputes the inventory digest and checks that it matches both the summary and the reviewer's pin. It checks each cited file ID and line against those same bytes. It cannot establish that a line supports a finding, detect omissions, authenticate observations or prove authorization. No report grants permission to install.
 
 - Use `en` or `ko` and the exact 64-character lowercase `tree_sha256` from the trusted inventory. The report shows the first 12 hex digits of SHA-256 over the ASCII prefix `peter-report-v1/` and the ASCII digest. Keep the full digest and path mapping private for verification.
 - Assess eligibility, review integrity, value and repair separately. Eligibility allows `Eligible`, `Hold`, `Block`. Value allows `Recommend`, `Conditional`, `Skip`, `Unknown`. Repair allows `Keep`, `Small fix`, `Redesign`, `Missing evidence`. A useful copy can still be blocked.
-- Include 1–6 decisive rows within 8192 bytes total. Use the inventory file ID (1–512) and a supporting 1-based line in that UTF-8 text file. Never fabricate a location. Select a finding from `access`, `tracking`, `disclosure`, `ranking`, `referral`, `persistence`, `dependency`, `manipulation`, `interference`, `gap`, `broken`, `duplicate`, `cost`, `capability`, `expected`. If categories, text references or capacity cannot represent material warnings faithfully, explain the limitation in chat and skip the export.
+- Markdown allows up to 512 evidence rows in 512 KiB with `--with-notes`. Other formats take 1–6 decisive rows within 8192 bytes for category-only input or 32768 bytes including reviewer notes (UTF-8, preferably `ensure_ascii=False`). Use the inventory file ID (1–512) and a supporting 1-based line in that UTF-8 text file. Never fabricate a location. Select a finding from `access`, `tracking`, `disclosure`, `ranking`, `referral`, `redirect`, `persistence`, `dependency`, `manipulation`, `interference`, `gap`, `broken`, `duplicate`, `cost`, `capability`, `expected`. A redirect alone does not establish usage reporting. Use `redirect` for the route and `tracking` only with separate evidence. If categories, text references or capacity cannot represent material warnings faithfully, explain the limitation in chat and skip the export.
 - Use `inspected` for static facts without a route and `inferred` for potential flows traced in files. Mark mock evidence `simulated`. Reserve `observed` for evidence from an actual authorized run. Report generation never authorizes execution or network access.
 - Routes require both `from` and `to`. Use `input`, `files`, `secrets`, `skill`, `tool`, `service`, `third_party`, `logs`, `output` or `unknown`. A diagram requires at least one route. For real or simulated observations, reference the matching operation in the reviewed files and explain scope and uncertainty in chat.
 
