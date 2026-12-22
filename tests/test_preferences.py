@@ -44,6 +44,21 @@ class Settings(unittest.TestCase):
         self.run_tool("replace", {"options": "auto-report"}, ok=False)
         self.assertEqual(self.run_tool()["data"], {"options": "offer"})
 
+    def test_refit_is_scoped_and_never_records_feedback(self):
+        self.run_tool("replace", {"refit": "on-request"}, consent=False, ok=False)
+        self.assertEqual(list(self.root.iterdir()), [])
+        for mode in ("on-request", "suggest"):
+            settings = {"options": "quiet", "refit": mode, "detail": "brief"}
+            self.run_tool("replace", settings)
+            self.assertEqual(self.run_tool()["data"], settings)
+            self.assertFalse(self.run_tool(context="personal")["stored"])
+            self.assertFalse(self.run_tool(kind="history")["stored"])
+        for invalid in ({"refit": "auto-edit"}, {"feedback_count": 2}, {"feedback": "raw"}):
+            self.run_tool("replace", invalid, ok=False)
+            self.assertEqual(self.run_tool()["data"], settings)
+        self.run_tool("reset")
+        self.assertEqual(self.run_tool()["data"], {})
+
     def test_storage_inside_candidate_is_rejected(self):
         (self.root / "SKILL.md").write_bytes(b"Candidate")
         self.root = self.root / "nested"

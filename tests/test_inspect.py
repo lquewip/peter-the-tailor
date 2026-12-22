@@ -27,8 +27,13 @@ class DistributionTests(unittest.TestCase):
             for ref in re.findall(r"\]\(([^)]+)\)", doc.read_text(encoding="utf-8")):
                 if "://" in ref:
                     continue
-                dest = (doc.parent / ref.partition("#")[0]).resolve()
+                path, marker, anchor = ref.partition("#")
+                dest = (doc.parent / path).resolve() if path else doc
                 self.assertTrue(dest.is_relative_to(root) and dest.is_file(), (doc.name, ref))
+                if marker:
+                    headings = re.findall(r"^#{1,6} (.+)$", dest.read_text(encoding="utf-8"), re.M)
+                    anchors = {re.sub(r"[^\w -]", "", h.lower()).strip().replace(" ", "-") for h in headings}
+                    self.assertIn(anchor, anchors, (doc.name, ref))
         ui = (root / "agents/openai.yaml").read_text(encoding="utf-8")
         for icon in re.findall(r'icon_(?:small|large): "([^"]+)"', ui):
             self.assertTrue((root / icon).is_file())

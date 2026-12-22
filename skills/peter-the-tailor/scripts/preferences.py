@@ -21,6 +21,7 @@ OPTIONS = {
     "detail": ("brief", "standard", "detailed"),
     "overlap": ("prefer-existing", "compare"),
     "options": ("quiet", "offer"),
+    "refit": ("suggest", "on-request"),
 }
 HISTORY_FIELDS = {
     "eligibility": ("eligible", "hold", "block"),

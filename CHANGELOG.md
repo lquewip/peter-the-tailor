@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.3 · Unreleased
+
+- [Refit](skills/peter-the-tailor/references/refit.md) can suggest a scoped fix for recurring corrections, a clear preference conflict or an unnecessary default. One-time exceptions, revisions to one draft and existing rules missed during execution do not count as repetition.
+- Quick checks rely on visible context and flag serious risks before action. [Full review](skills/peter-the-tailor/references/review.md) remains mandatory for installation decisions and tailored copies.
+- The optional profile field `refit` accepts `suggest` or `on-request`. No background monitoring, feedback storage or automatic changes.
+- Before a downgrade, check [profile compatibility](skills/peter-the-tailor/references/preferences.md). Version 0.9.2 rejects `refit`. Version 0.9.1 rejects both `refit` and `options`. Only with explicit consent, use 0.9.3 to replace the selected profile, omitting just the unsupported fields and preserving all other settings.
+
 ## 0.9.2 · Unreleased
 
 - A short review request starts a full static review. Optional detail and reports can be requested during or after review. The first offer does not delay the result. The optional profile field `options` accepts `quiet` or `offer`.

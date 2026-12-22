@@ -2,7 +2,7 @@
 
 [한국어](ROADMAP.ko.md) · [Overview](README.md)
 
-**Current preview · 0.9.2.** Milestones describe the target behavior. See the [changelog](CHANGELOG.md) for implemented scope and limitations. Later milestones are plans.
+**Current preview · 0.9.3.** Milestones describe the target behavior. See the [changelog](CHANGELOG.md) for implemented scope and limitations. Later milestones are plans.
 
 ## What the user sees
 
@@ -59,6 +59,12 @@ Compare the previous upstream version, local customization and proposed upstream
 Evaluate optional specialist scanners, dependency intelligence, deeper code analysis and isolated simulations. Require explicit consent before sending data or running any candidate in a separate disposable environment. Keep ordinary reviews static. Test delayed triggers and adverse paths with synthetic inputs and controlled services.
 
 **Check** — Missing isolation or a failed integration leaves verification incomplete. A report identifies what was inspected, simulated or actually observed. No real account, secret or production service is needed.
+
+### 0.9.3 · Refit
+
+Use visible context for a quick check of recurring friction, preference conflicts and unexpected behavior. Warn before risky actions and offer useful changes after the result. Keep installation decisions and tailored copies on the full review path.
+
+**Check** — Separate independent tasks from revisions of one draft and one-time exceptions. After an ignored or declined tip, finish the task and refrain from pitching the same skill again in that conversation.
 
 ### 1.0.0 · First stable release
 
