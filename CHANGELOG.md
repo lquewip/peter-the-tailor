@@ -1,0 +1,13 @@
+# Changelog
+
+## 0.2.0 · Unreleased
+
+First preview of Peter the Tailor for Codex.
+
+- Inventory a local skill folder or ZIP without running the candidate. Identify suspicious paths, hidden files and lines that need review.
+- Review data access, instructions, dependencies, referral links, ranking bias and other unwanted behavior. Report installation eligibility separately from repair feasibility.
+- On request, tailor a separate copy, compare it with a pinned original and review it again.
+- Verify snapshot identity using relative file names and SHA-256 hashes.
+- Include the [project license](LICENSE) in both the source and the standalone skill. Internal business use is free. Paid offerings that include Peter, its features or its results require prior written permission.
+
+See the [roadmap](ROADMAP.md) for work planned through 1.0.

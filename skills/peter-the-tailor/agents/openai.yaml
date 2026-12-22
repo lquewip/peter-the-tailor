@@ -1,0 +1,7 @@
+interface:
+  display_name: "Peter the Tailor"
+  icon_small: "./assets/icon.svg"
+  icon_large: "./assets/icon.svg"
+  brand_color: "#0E203A"
+  short_description: "Review agent skills and tailor a copy before installation"
+  default_prompt: "Use $peter-the-tailor to review this skill for risks and unwanted behavior without installing it."

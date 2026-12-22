@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600">
+  <title>Peter the Tailor</title>
+  <rect width="600" height="600" rx="112" fill="#faf6f0"/>
+  <g fill="none" stroke="#0e203a" stroke-width="35">
+    <circle cx="138" cy="215" r="69"/>
+    <circle cx="138" cy="385" r="69"/>
+  </g>
+  <path fill="#0e203a" d="M205 228L248 255L424 160V214L281 300L424 386V440L248 345L205 372L173 334Q216 332 229 300Q216 268 173 266Z"/>
+  <path fill="#fb580c" d="M444 170L566 282V318L444 430V368L520 300L444 232Z"/>
+</svg>

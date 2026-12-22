@@ -1,0 +1,24 @@
+# Local reviews, packages and machine settings
+/dist/
+/build/
+/.local/
+/private/
+/outputs/
+/reports/
+/snapshots/
+/.agents/
+/.codex/
+.env
+.env.*
+*.pem
+*.key
+*.log
+*.zip
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
