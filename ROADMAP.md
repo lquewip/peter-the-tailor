@@ -2,7 +2,7 @@
 
 [한국어](ROADMAP.ko.md) · [Overview](README.md)
 
-**Current preview · 0.4.0.** Milestones describe the target behavior. See the [changelog](CHANGELOG.md) for implemented scope and limitations. Later milestones are plans.
+**Current preview · 0.5.0.** Milestones describe the target behavior. See the [changelog](CHANGELOG.md) for implemented scope and limitations. Later milestones are plans.
 
 ## What the user sees
 

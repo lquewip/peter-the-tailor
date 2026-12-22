@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.0 · Unreleased
+
+For updates, compare two pinned snapshots with [the update guide](skills/peter-the-tailor/references/updates.md). The helper reports changed lines and signals. Installation and recovery remain separate actions.
+
 ## 0.4.0 · Unreleased
 
 For overlap and conflicts, Peter compares relevant alternatives on the same task using available descriptions and authorized evidence. It can suggest keeping, adding, replacing or combining skills.
