@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.0 · Unreleased
+
+A [three-way merge](skills/peter-the-tailor/references/reconcile.md) can preserve local edits in a new inactive text copy. [Optional reminders](skills/peter-the-tailor/references/reminders.md) require a separately authorized host scheduler and source. Peter has no background service.
+
 ## 0.7.0 · Unreleased
 
 Request [an offline report](skills/peter-the-tailor/references/reports.md) in English or Korean. HTML, SVG summaries and flow diagrams use the standard library. PDF and PNG need a trusted installation of PyMuPDF.

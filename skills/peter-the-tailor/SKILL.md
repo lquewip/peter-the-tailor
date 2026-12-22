@@ -3,7 +3,7 @@ name: peter-the-tailor
 license: Peter the Tailor License 1.0 (see LICENSE)
 description: Review agent skills before installation or updates for risk, hidden incentives, quality and fit. Tailor a separate copy on request. 스킬 설치 전 검수, 제휴·추적 확인, 설치 가치 판단, 개인화와 재검수에 사용한다.
 metadata:
-  version: "0.7.0"
+  version: "0.8.0"
 ---
 
 # Peter the Tailor
@@ -12,6 +12,8 @@ Review one specific snapshot at a time. Answer in the user's language. A review 
 
 ## Establish the boundary
 
+- For alerts, recurring checks or a scoped library audit, start with [reminders and scope](references/reminders.md) before source access. Do not schedule or contact anyone by default.
+- When updating a personalized skill, [compare all three versions](references/reconcile.md) before proposing changes. A merge needs its own authorization and full re-review.
 - Apply the user's current constraints in memory. Only for opted-in local settings, record management or an explicit preference correction, use the [preferences guide](references/preferences.md). Never create history or profiles during a default review. Preferences never suppress warnings.
 - Identify the expected feature and its source. Follow the relevant [source checks](references/source-and-install.md) before reading the candidate. Keep staged files outside skill discovery paths.
 - For an update or replacement, follow the [update and recovery guide](references/updates.md). Compare pinned copies, review the full new tree and preserve local edits. For removal, check ownership, residue and recovery.

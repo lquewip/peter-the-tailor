@@ -1,0 +1,182 @@
+"""Merge pinned UTF-8 skill trees into a fresh inactive review folder only."""
+import argparse
+from collections import Counter
+import importlib.util
+import json
+import os
+from pathlib import Path
+import stat
+import sys
+import unicodedata
+
+
+_spec = importlib.util.spec_from_file_location("revisions", Path(__file__).with_name("revisions.py"))
+rev = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(rev)
+inventory, Stop = rev.inventory, rev.Stop
+
+
+class Conflict(Exception):
+    def __init__(self, reason, path, **details):
+        self.report = dict(status="conflict", reason=reason, path=path, **details)
+
+
+def merge_file(name, base, local, new):
+    if local == new or new == base:
+        return local
+    if local == base:
+        return new
+    if base is None or local is None or new is None:
+        raise Conflict("incompatible_file_changes", name)
+
+    patches = set()
+    for rows in (local, new):
+        for i, j, k, m in rev.edits(base, rows):
+            patches.add((i, j, tuple(rows[k:m])))
+    result = []
+    cursor = 0
+    previous_start = None
+    for start, end, replacement in sorted(patches):
+        if start < cursor or start == previous_start:
+            raise Conflict("overlapping_edits", name, base_line=start + 1)
+        result.extend(base[cursor:start])
+        result.extend(replacement)
+        previous_start, cursor = start, end
+    result.extend(base[cursor:])
+    if "".join(result).splitlines(keepends=True) != result:
+        raise Conflict("line_boundary_changed", name)
+    return result
+
+
+def normalized(line):
+    return " ".join(unicodedata.normalize("NFKC", line).casefold().split())
+
+
+def check_returns(base, local, merged, *, exact_only=False):
+    # Match across paths so a renamed script cannot silently restore a removed line.
+    removed = set()
+    labels = set()
+    for name, rows in base.items():
+        kept = Counter(map(normalized, local.get(name, [])))
+        for line in rows:
+            key = normalized(line)
+            if kept[key]:
+                kept[key] -= 1
+            elif key:
+                removed.add(key)
+                if not exact_only:
+                    labels.update(rev.signals(line))
+    if not removed:
+        return
+    for name, rows in merged.items():
+        kept = Counter(map(normalized, local.get(name, [])))
+        for number, line in enumerate(rows, 1):
+            key = normalized(line)
+            if kept[key]:
+                kept[key] -= 1
+                continue
+            hits = labels & rev.signals(line) if labels else set()
+            if key in removed or hits:
+                raise Conflict("possible_reintroduction", name, proposed_line=number,
+                               signals=sorted(hits))
+
+
+def read_tree(path, pin):
+    tree = {}
+    remaining = 50000
+    for name, data in rev.pinned(path, pin).items():
+        tree[name] = rev.lines(data)
+        remaining -= len(tree[name])
+        if remaining < 0:
+            raise Stop("diff_line_limit")
+    return tree
+
+
+def merge(base, local, new):
+    merged = {}
+    check = inventory.Tree()
+    files = {}
+    for name in sorted(base.keys() | local.keys() | new.keys()):
+        rows = merge_file(name, base.get(name), local.get(name), new.get(name))
+        if rows is not None:
+            data = "".join(rows).encode()
+            check.register(name, False, len(data))
+            merged[name], files[name] = rows, data
+    check_returns(base, local, merged)
+    # A locally moved line may have been removed intentionally by upstream.
+    check_returns(base, new, merged, exact_only=True)
+    return files
+
+
+def check_destination(output):
+    if not output.is_absolute() or output.anchor.startswith(("//", "\\\\")) or not output.name:
+        raise Stop("absolute_local_path_required")
+    if os.name == "nt":
+        import ctypes
+        if ctypes.windll.kernel32.GetDriveTypeW(output.anchor) not in (2, 3, 6):
+            raise Stop("local_drive_required")
+    for part in output.parts[1:]:
+        inventory.check_name(part)
+        if part.casefold() in ("skills", ".agents", ".codex", ".git"):
+            raise Stop("inactive_destination_required")
+    for parent in reversed(output.parents):
+        if not stat.S_ISDIR(inventory.checked_stat(parent).st_mode):
+            raise Stop("existing_parent_required")
+        if os.path.lexists(parent / "SKILL.md"):
+            raise Stop("inactive_destination_required")
+    if os.path.lexists(output):
+        raise Stop("fresh_destination_required")
+
+
+def write_new(output, files):
+    check_destination(output)
+    pin = rev.digest(files)
+    output.mkdir(mode=0o700)
+    created = []
+    directories = [output]
+    try:
+        for name in sorted(files, key=lambda n: n == "SKILL.md"):
+            target = output / name
+            for parent in reversed(target.parents):
+                if output in parent.parents and parent not in directories:
+                    parent.mkdir(mode=0o700)
+                    directories.append(parent)
+            with target.open("xb") as stream:
+                created.append(target)
+                stream.write(files[name])
+        inventory.inspect(output, pin)
+    except Exception:
+        # Only remove entries created by this call. Never recursively delete a path.
+        for target in reversed(created):
+            target.unlink()
+        for directory in reversed(directories):
+            directory.rmdir()
+        raise
+    return pin
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    for name in ("base", "local", "new"):
+        parser.add_argument(name)
+        parser.add_argument(f"--{name}-hash", required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    try:
+        files = merge(read_tree(args.base, args.base_hash), read_tree(args.local, args.local_hash),
+                      read_tree(args.new, args.new_hash))
+        pin = write_new(args.output, files)
+        result = dict(status="manual_review_required", tree_sha256=pin,
+                      base_sha256=args.base_hash, local_sha256=args.local_hash, new_sha256=args.new_hash)
+    except Conflict as exc:
+        result = exc.report
+    except Stop as exc:
+        result = dict(status="incomplete", reason=str(exc))
+    except Exception as exc:
+        result = dict(status="incomplete", reason=type(exc).__name__)
+    print(json.dumps(result, ensure_ascii=True))
+    return 0 if result["status"] == "manual_review_required" else 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())
