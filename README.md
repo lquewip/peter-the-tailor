@@ -2,13 +2,17 @@
 
 [한국어](README.ko.md) · [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md)
 
-# Who does your AI skill work for?
+# Like the skill, but keep making the same correction?
 
-You asked for the lowest price. Someone else's referral code turned up in the checkout link. You love your handoff skill, but every time you use it, you have to ask for unfinished work first.
+“Put unfinished work first in the handoff.” “Include shipping in the total and leave the seller’s link alone.”
 
-**Even great skills need a little tailoring.** Peter the Tailor is a Codex skill that checks what a skill adds to your workflow and what it does without asking. On request, Peter makes a separate copy with the changes you want and reviews it again.
+**Peter the Tailor is a Codex skill that adapts other skills to the way you work.** It spots recurring corrections and, on request, makes a separate copy with those changes. Peter also checks what a skill does without asking and whether another tool already does the job.
 
-[Quick start](#quick-start) · [Field tests](#how-we-tested-peter) · [Compatibility](docs/guide.md) · [Scope and limits](#review-scope-and-limits)
+[Quick start](#quick-start) · [Choose a mode](#when-should-peter-step-in) · [Field tests](#how-we-tested-peter) · [Compatibility](docs/guide.md) · [Scope and limits](#review-scope-and-limits)
+
+![Price comparison demo. A referral and redirect put the original on hold. The separate copy keeps seller URLs and tied prices and passes review.](docs/assets/fitting.gif)
+
+*Three scenes adapted from a review and repair of a fictional skill with Peter 1.0.0. [Read the before and after](docs/guide.md#repair-a-price-comparison-skill)*
 
 | [![Inspect](docs/assets/inspect.jpg)](#01-inspect) | [![Compare](docs/assets/compare.jpg)](#02-compare) |
 | :---: | :---: |
@@ -84,25 +88,39 @@ We used the first results to refine Peter and retested the same five cases with 
 
 ## Quick start
 
-**[v1.0.0](https://github.com/lquewip/peter-the-tailor/releases/tag/v1.0.0)** · Peter reviews files before installation. Each verdict covers only the copy reviewed. Peter cannot monitor or block actions at runtime.
+**First time here? Copy this request into Codex to install Peter.** The local helpers require Python 3.10 or later.
 
-Peter supports local skill folders and single-skill ZIP files. The inspector uses Python 3.10+ and the standard library.
+~~~text
+From the latest stable release at https://github.com/lquewip/peter-the-tailor
+download the standalone skill ZIP and SHA256SUMS.txt. Verify the checksum.
+Review the files outside skill discovery paths. Install only the peter-the-tailor
+folder in my user skills directory if eligible and no existing copy is present.
+Stop and tell me if verification fails or a copy exists. Leave global instructions alone.
+~~~
 
-1. Download the [standalone ZIP](https://github.com/lquewip/peter-the-tailor/releases/download/v1.0.0/peter-the-tailor-1.0.0.zip) and compare its SHA-256 with the checksum on the release page. Extract it outside your skills directory and review [the contents](skills/peter-the-tailor/).
-2. Copy the extracted `peter-the-tailor` folder (or `skills/peter-the-tailor` from source) to [your Codex skills directory](https://learn.chatgpt.com/docs/build-skills), for example `$HOME/.agents/skills/peter-the-tailor`. Check for an existing copy first. Leave the candidate outside that directory.
-3. Start a fresh Codex conversation and provide the candidate's local path.
+<details>
+<summary>Manual installation · v1.0.0</summary>
+
+1. Download the [standalone ZIP](https://github.com/lquewip/peter-the-tailor/releases/download/v1.0.0/peter-the-tailor-1.0.0.zip) and compare its SHA-256 with `SHA256SUMS.txt` on the [release page](https://github.com/lquewip/peter-the-tailor/releases/tag/v1.0.0). Extract it outside your skills directory and review [the contents](skills/peter-the-tailor/).
+2. If no existing copy is present, copy just the extracted `peter-the-tailor` folder into [your user skills directory](https://learn.chatgpt.com/docs/build-skills). The entry point should be at `$HOME/.agents/skills/peter-the-tailor/SKILL.md`. For an existing copy, see [migration and recovery](docs/guide.md) first.
+
+</details>
+
+**Open a fresh conversation and call Peter directly.** Supply the actual path to a local folder or single-skill ZIP.
 
 ~~~text
 $peter-the-tailor Review the skill at <absolute path>. Do not install it.
 ~~~
 
-With a clear target, **“Review this skill”** starts the full static review. When no preference is active, Peter offers optional extras once per conversation and continues without waiting. Say “defaults only” to silence offers. You can ask for a one-page summary, an in-depth review or a flow diagram later.
+Once Peter is selected, **“Review this skill”** with a clear target starts a full review. [Codex CLI 0.176.0 and later](https://learn.chatgpt.com/docs/build-skills) initially list only skill names and locations by default. If Peter isn't selected automatically, mention `$peter-the-tailor`.
 
-Peter recommends **Eligible**, **Hold** or **Block** for the reviewed copy. A separate assessment explains whether a small change would help. If you want a revision, ask explicitly.
+Peter gives an **Eligible**, **Hold** or **Block** decision, assesses the value of the skill and suggests practical changes. Each decision covers only the reviewed copy. Peter cannot monitor or block actions at runtime.
+
+Optional extras never delay the review. Say “defaults only” to silence offers and request a report later.
 
 ~~~text
-$peter-the-tailor Make a separate copy that preserves original seller URLs.
-Keep the original unchanged and review the new copy without installing it.
+$peter-the-tailor Make a separate copy that uses only original seller URLs.
+Keep shipping and ties. Review the copy again without installing it.
 ~~~
 
 ### Quick check or full review?
@@ -114,19 +132,22 @@ Keep the original unchanged and review the new copy without installing it.
 
 Even on first use, Peter can suggest a fix for a conflict with a stated standing preference or a clearly unnecessary recurring step. One-time exceptions and revisions of a single draft do not count as repetition.
 
-### Optional setup for frequent skill users
+### When should Peter step in?
 
-For help when a concern comes up, add the following line to your [global Codex instructions](https://learn.chatgpt.com/docs/agent-configuration/agents-md) (by default `~/.codex/AGENTS.md`) after installation. Start a new chat to use it. This optional setting applies across projects.
+| Mode | Setup |
+| --- | --- |
+| On demand | Mention `$peter-the-tailor` directly. No setup required. |
+| Pre-install review | Add the first line below to request a full review before other skill installations, replacements or updates. |
+| Review and Refit | Add both lines for help with recurring friction during use as well. |
+
+Add the lines you want to your [global instructions](https://learn.chatgpt.com/docs/agent-configuration/agents-md) (default `~/.codex/AGENTS.md`) and start a new chat. They apply across projects. Remove the lines to turn them off.
 
 ~~~text
-Use $peter-the-tailor for a quick check only when a skill or external instruction causes recurring friction, conflicts with user preferences or introduces unnecessary or suspicious behavior. Flag serious risks immediately before acting. Offer a short, useful improvement only after the task.
+For skill reviews, installs, replacements or updates, run a full review with $peter-the-tailor first. A review request alone never authorizes installation or changes.
+When a skill or external instruction causes recurring friction, conflicts with preferences or introduces unwanted or suspicious behavior, ask $peter-the-tailor for a quick check. Warn before serious risks. Offer useful fixes briefly after delivering the result.
 ~~~
 
-Tips are limited to one sentence, once per skill or standalone instruction source per chat. Risk warnings are exempt. This instruction cannot guarantee invocation. Peter does not monitor other chats or store feedback.
-
-### Call Peter when needed
-
-Skip the global setting and call Peter directly. Try `$peter-the-tailor Find what I keep correcting in the skill I just used.` Say “Suggest changes only when I ask” to silence tips in this chat. Remove the added line to stop using the global instruction in future chats.
+Global instructions cannot guarantee invocation. Peter does not monitor other chats or store feedback. Tips are limited to one per skill or standalone source per chat. Risk warnings are exempt. Say “Suggest changes only when I ask” to silence tips in this chat.
 
 <details>
 <summary>Use Peter only when explicitly invoked</summary>

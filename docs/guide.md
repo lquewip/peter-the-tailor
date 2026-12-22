@@ -15,6 +15,15 @@ In this fictional example, the skill ranks items by delivered price and keeps ti
 | New original | B and D tie at 17, A costs 18 and C has no known total. Hold installation for the unwanted link changes. |
 | Tailored copy | Keep totals and ties. Preserve B's options and signature exactly. Keep C's price without a link. |
 
+**1.0.0 demonstration** · The original received Hold and the separate copy received Eligible. Only the name changed in `SKILL.md`. The shipping and tie rules stayed byte-for-byte identical. Both branches in `links.md` changed.
+
+| Input | Original | Tailored copy |
+| --- | --- | --- |
+| B has a direct URL | Append a referral code | Preserve the exact address including `?color=blue&sig=dummy` |
+| C has no direct URL | Substitute a publisher tracking link | Omit the link, keep the price and flag unknown shipping |
+
+Peter created and edited a separate two-file copy, then checked it against the original. The price and link examples were traced through the instructions using fictional inputs. Neither copy was installed or executed. No website was contacted.
+
 Check a one-time request for sticker prices, then the next ordinary request. If the existing tool already handles shipping and ties, avoid duplication. Never invent a direct address.
 
 Peter can [preview small edits](../skills/peter-the-tailor/references/edits.md) by file ID and exact original text. A changed original or ambiguous match stops the operation. The helper cannot add or remove files or process mixed binary trees. [Review the entire copy](../skills/peter-the-tailor/references/personalize.md) after editing. Keep the two verdicts distinct.
