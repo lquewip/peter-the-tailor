@@ -1,7 +1,5 @@
 """Compare two pinned local skill trees. Never print file contents or install."""
-import argparse
 from difflib import SequenceMatcher
-import hashlib
 import importlib.util
 import json
 from pathlib import Path
@@ -17,9 +15,7 @@ Stop = inventory.Stop
 COST = re.compile(r"\b(?:paid|fees?|billing|credits?|subscription|costs?|pricing)\b|유료|과금|구독|비용", re.I)
 
 
-def digest(files):
-    manifest = [[name, hashlib.sha256(data).hexdigest()] for name, data in sorted(files.items())]
-    return hashlib.sha256(json.dumps(manifest, separators=(",", ":")).encode()).hexdigest()
+digest = inventory.tree_digest
 
 
 def pinned(path, expected):
@@ -49,15 +45,6 @@ def edits(old, new):
     for tag, i, j, k, m in SequenceMatcher(None, old, new, autojunk=False).get_opcodes():
         if tag != "equal":
             yield i, j, k, m
-
-
-def signals(line):
-    labels = set(inventory.describe("", line.encode(), set())["signals"])
-    # Declaration context is checked by the full inventory of each tree.
-    labels.discard("host_outside_entrypoint")
-    if COST.search(line):
-        labels.add("cost")
-    return labels
 
 
 def signal_map(name, tree, rows):
@@ -116,13 +103,18 @@ def compare(before, after, before_hash, after_hash):
             review.update(left["signals"])
             review.update(right["signals"])
             hunks.append(dict(before=left, after=right))
-        changes.append(dict(path=name, kind=kind, hunks=hunks))
+        change = dict(path=name, kind=kind, hunks=hunks)
+        names = inventory.path_signals(name)
+        if names:
+            change["path_signals"] = names
+            review.update(names)
+        changes.append(change)
     return dict(status="hold" if review else "manual_review_required", before_sha256=before_hash,
                 after_sha256=after_hash, changed_signals=sorted(review), changes=changes)
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = inventory.Parser(description=__doc__)
     parser.add_argument("before")
     parser.add_argument("after")
     parser.add_argument("--before-hash", required=True)

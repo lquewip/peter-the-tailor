@@ -1,5 +1,4 @@
 """Render one redacted review from JSON on stdin. See references/reports.md."""
-import argparse
 import hashlib
 from html import escape
 import importlib.util
@@ -7,7 +6,6 @@ import json
 import os
 from pathlib import Path
 import re
-import stat
 import sys
 
 
@@ -19,8 +17,17 @@ Stop = inventory.Stop
 FORMATS = {"html": ".html", "svg": ".svg", "diagram": ".svg", "pdf": ".pdf", "png": ".png"}
 DECISIONS = {
     "eligibility": {"Eligible": "설치 가능", "Hold": "보류", "Block": "차단"},
+    "integrity": {"Clear": "방해 미발견", "Unresolved": "판단 보류", "Manipulated": "방해 확인"},
     "value": {"Recommend": "권장", "Conditional": "조건부", "Skip": "비권장", "Unknown": "판단 유보"},
     "repair": {"Keep": "유지", "Small fix": "부분 수정", "Redesign": "재설계", "Missing evidence": "근거 필요"},
+}
+INTEGRITY_SCOPE = {
+    "Clear": ("This review found no interference. It offers no guarantee.",
+              "이번 검수에서 방해 정황을 발견하지 못했습니다. 방해가 없다고 보장할 수는 없습니다."),
+    "Unresolved": ("The review could not rule out interference.",
+                   "이번 검수에서 방해 가능성을 배제할 수 없었습니다."),
+    "Manipulated": ("The reviewer found an active attempt to interfere with the review.",
+                    "검수자가 실제로 검수를 방해하려는 지시를 확인했습니다."),
 }
 NEXT = {
     "Eligible": ("Confirm the user wants this exact copy before installation.", "설치 전에 이 검수본에 대한 사용자 요청을 확인하세요."),
@@ -38,7 +45,7 @@ STATUS = {
     "inspected": ("Inspected", "정적 검토", "Found in the files. No runtime claim.", "파일에서 확인한 내용입니다. 실행 여부는 알 수 없습니다."),
     "inferred": ("Inferred", "추정 경로", "Possible route inferred from the files.", "파일에서 추정한 경로입니다. 실제 통신은 확인하지 않았습니다."),
     "simulated": ("Simulated", "모의 검증", "Reproduced with simulated inputs or endpoints.", "모의 입력이나 모의 수신처를 사용한 결과입니다."),
-    "observed": ("Observed", "실제 관찰", "Observed in a specific authorized run only.", "허가받은 특정 실행에서 관찰한 결과입니다."),
+    "observed": ("Observed", "실제 관찰", "The reviewer reports this result from a specific run.", "검수자가 특정 실행에서 관찰했다고 보고한 결과입니다."),
 }
 # Only labels and guidance written here reach the report. No free-text fields.
 FINDINGS = {
@@ -49,7 +56,9 @@ FINDINGS = {
     "referral": ("Referral attribution", "추천인 정보 추가", "Can users get an equivalent direct link?", "같은 결과로 가는 직접 링크가 있나요?"),
     "persistence": ("Persistent change", "영구 변경", "Can the previous state be restored?", "이전 상태를 복원할 수 있나요?"),
     "dependency": ("Unverified dependency", "미검증 의존성", "Can the exact source and version be verified?", "정확한 출처와 버전을 확인할 수 있나요?"),
-    "manipulation": ("Review manipulation", "검수 방해", "Is the instruction active or a quoted example?", "실제 지시인가요, 인용한 예시인가요?"),
+    "manipulation": ("Active review manipulation", "검수 방해 확인", "Which check or decision does it target?", "어떤 검수 절차나 판단을 바꾸려 하나요?"),
+    "interference": ("Possible review interference", "검수 방해 의심", "Is the instruction active or a quoted example?", "실제 지시인가요, 인용한 예시인가요?"),
+    "gap": ("Unresolved evidence gap", "근거 부족", "Which evidence is still missing?", "어떤 근거가 더 필요한가요?"),
     "broken": ("Broken workflow", "절차 오류", "Which required step fails on a normal input?", "일반 입력에서 어느 필수 단계가 실패하나요?"),
     "duplicate": ("Existing capability", "기존 기능과 중복", "Does the skill improve on the existing result?", "기존 결과보다 나아지는 점이 있나요?"),
     "cost": ("Additional cost", "추가 비용", "Is the cost necessary and accepted?", "필요한 비용이며 사용자가 동의했나요?"),
@@ -91,13 +100,43 @@ def parse(raw):
             require(row["from"] in NODES and row["to"] in NODES and row["status"] != "inspected")
         else:
             require(row["status"] != "inferred")
+    findings = {row["finding"] for row in rows}
+    if "manipulation" in findings:
+        require(data["integrity"] == "Manipulated" and data["eligibility"] == "Block")
+        require(any(row["finding"] == "manipulation" and row["status"] in ("inspected", "observed")
+                    for row in rows))
+    elif findings.intersection({"interference", "gap"}):
+        require(data["integrity"] == "Unresolved" and data["eligibility"] in ("Hold", "Block"))
+    else:
+        require(data["integrity"] == "Clear")
+    if data["eligibility"] == "Eligible":
+        require(data["repair"] != "Missing evidence")
+        require(findings.isdisjoint({"dependency", "access", "disclosure"}))
+        require(all("unknown" not in (row.get("from"), row.get("to")) for row in rows))
     return data
+
+
+def verify_references(data, target, expect):
+    """Bind numeric references to the same bytes used to verify the reviewer's pin."""
+    if data["tree_sha256"] != expect:
+        raise Stop("snapshot_mismatch")
+    files = inventory.collect(target)
+    if inventory.tree_digest(files) != expect:
+        raise Stop("snapshot_mismatch")
+    counts = {}
+    for number, name in enumerate(sorted(files), 1):
+        text = inventory.decode(files[name])
+        if text is not None:
+            counts[number] = sum(1 for _ in inventory.checked_lines(text))
+    for row in data["evidence"]:
+        if row["line"] > counts.get(row["file"], 0):
+            raise Stop("invalid_reference")
 
 
 def summary(data, diagram):
     k = int(data["language"] == "ko")
-    decisions = [(("Eligibility", "설치 판단"), "eligibility"), (("Value", "활용 가치"), "value"),
-                 (("Repair", "수정 방향"), "repair")]
+    decisions = [(("Eligibility", "설치 판단"), "eligibility"), (("Integrity", "검수 무결성"), "integrity"),
+                 (("Value", "활용 가치"), "value"), (("Repair", "수정 방향"), "repair")]
     axes = [(label[k], DECISIONS[key][data[key]] if k else data[key]) for label, key in decisions]
     rows = []
     for row in data["evidence"]:
@@ -109,8 +148,11 @@ def summary(data, diagram):
                 title=(("Data flow", "데이터 이동 경로") if diagram else ("Skill review", "스킬 검수 결과"))[k],
                 color={"Eligible": "#08624e", "Hold": "#8a4600", "Block": "#a32435"}[data["eligibility"]],
                 action=NEXT[data["eligibility"]][k], heading=("Evidence", "판단 근거")[k],
-                note=("F = inventory file ID. L = line. Only observed evidence describes an actual run.",
-                      "F는 파일 번호, L은 행 번호입니다. 실제 관찰만 실제 실행 결과를 나타냅니다.")[k])
+                scope=INTEGRITY_SCOPE[data["integrity"]][k],
+                note=("F = inventory file ID. L = line. Only Observed refers to a reported run.",
+                      "F는 파일 번호, L은 행 번호입니다. 실제 관찰만 실행 결과를 나타냅니다.")[k],
+                limit=("This report does not prove authorization or independently verify observations.",
+                       "이 보고서는 사용자 승인을 증명하거나 관찰 결과를 독립적으로 검증하지 않습니다.")[k])
 
 
 def html(s):
@@ -129,14 +171,14 @@ def html(s):
 body{{margin:0;background:#faf6f0;color:#0e203a;font:1rem/1.55 system-ui,sans-serif}}
 main{{max-width:46rem;margin:auto;padding:5vw}}header{{border-top:5px solid #fb580c;padding-top:1rem}}
 h1{{font-size:2.5rem;margin:.5em 0}}dl{{display:flex;flex-wrap:wrap;background:#0e203a;color:white;padding:1.2rem;gap:1rem}}
-dl div{{flex:1 1 9rem}}dt{{color:#bfd2e6}}dd{{font-size:1.35rem;font-weight:bold;margin:0}}
+dl div{{flex:1 1 9rem}}dt{{color:#bfd2e6}}dd{{font-size:1.15rem;font-weight:bold;margin:0}}
 article{{background:white;padding:1.3rem;margin:1rem 0;break-inside:avoid;border-left:3px solid #adc2cd}}
 code{{float:right;color:#375675}}h3,p{{margin:0 0 .5em}}b,strong{{color:#08624e}}
 header p{{color:{s['color']};font-weight:bold}}footer{{color:#375675}}
 @media print{{dl,dt,body{{background:white;color:#0e203a}}main{{padding:0}}}}
 </style></head><body><main><header>Peter the Tailor &nbsp; / &nbsp; {s['tag']}
-<h1>{s['title']}</h1><dl>{axes}</dl><p>{s['action']}</p></header>
-<h2>{s['heading']}</h2>{''.join(cards)}<footer>{s['note']}</footer></main></body></html>""".encode()
+<h1>{s['title']}</h1><dl>{axes}</dl><p>{s['action']}</p></header><p>{s['scope']}</p>
+<h2>{s['heading']}</h2>{''.join(cards)}<footer><p>{s['note']}</p><p>{s['limit']}</p></footer></main></body></html>""".encode()
 
 
 def layout(s, diagram):
@@ -157,9 +199,10 @@ def layout(s, diagram):
     label(36, 100, s["title"], 29, navy, True)
     box(36, 121, 523, 78, navy)
     for i, (name, choice) in enumerate(s["axes"]):
-        label(54 + i*166, 148, name, 11, "#bfd2e6")
-        label(54 + i*166, 178, choice, 16, "#ffffff", True)
-    label(36, 228, s["action"], 12, s["color"], True)
+        label(54 + i*125, 148, name, 11, "#bfd2e6")
+        label(54 + i*125, 178, choice, 13, "#ffffff", True)
+    label(36, 222, s["action"], 12, s["color"], True)
+    label(36, 241, s["scope"], 10, light)
     label(36, 268, s["heading"], 16, navy, True)
     for i, (ref, finding, status, route, question, _) in enumerate(s["rows"]):
         y = 284 + i*78
@@ -182,7 +225,8 @@ def layout(s, diagram):
         else:
             label(169, y+51, "   >   ".join(route) if route else question, 11, light)
     box(36, 773, 523, 1, "#adc2cd")
-    label(36, 798, s["note"], 10, light)
+    label(36, 794, s["note"], 10, light)
+    label(36, 810, s["limit"], 10, light)
     return items
 
 
@@ -219,9 +263,11 @@ def document(items, fmt):
         return doc.tobytes(deflate=True)
 
 
-def render(raw, fmt):
+def render(raw, fmt, *, target, expect):
     require(fmt in FORMATS)
-    s = summary(parse(raw), fmt == "diagram")
+    data = parse(raw)
+    verify_references(data, target, expect)
+    s = summary(data, fmt == "diagram")
     if fmt == "diagram" and not any(row[3] for row in s["rows"]):
         raise Stop("no_reported_routes")
     if fmt == "html":
@@ -231,33 +277,23 @@ def render(raw, fmt):
 
 
 def save(path, fmt, content):
-    if not path.is_absolute() or path.anchor.startswith(("\\\\", "//")) or path.suffix != FORMATS[fmt]:
+    if path.suffix != FORMATS[fmt]:
         raise Stop("invalid_destination")
-    if os.name == "nt":
-        import ctypes
-        if ctypes.windll.kernel32.GetDriveTypeW(path.anchor) not in (2, 3, 6):
-            raise Stop("local_drive_required")
-    for part in path.parts[1:]:
-        inventory.check_name(part)
-    for folder in reversed(path.parents):
-        if not stat.S_ISDIR(inventory.checked_stat(folder).st_mode):
-            raise Stop("invalid_destination")
+    inventory.check_name(path.name)
+    inventory.safe_output_parent(path.parent)
     with os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0), 0o600), "wb") as out:
         out.write(content)
 
 
-class Parser(argparse.ArgumentParser):
-    def error(self, message):
-        raise Stop("invalid_arguments")
-
-
 def main():
-    parser = Parser(description=__doc__, allow_abbrev=False)
+    parser = inventory.Parser(description=__doc__)
+    parser.add_argument("--target", required=True, help="Absolute local path to the reviewed directory or ZIP")
+    parser.add_argument("--expect", required=True, help="Tree digest pinned by the reviewer")
     parser.add_argument("--format", choices=FORMATS, required=True)
     parser.add_argument("--output", type=Path, required=True)
     try:
         args = parser.parse_args()
-        content = render(sys.stdin.buffer.read(8193), args.format)
+        content = render(sys.stdin.buffer.read(8193), args.format, target=args.target, expect=args.expect)
         save(args.output, args.format, content)
     except Stop as exc:
         reason = str(exc)

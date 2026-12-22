@@ -10,7 +10,7 @@ Peter is a Codex skill that looks for risky behavior and choices someone else ma
 >
 > *Illustrative review of a [synthetic example](tests/cases.py).*
 
-## Try v0.9.0 · Early preview
+## Try v0.9.1 · Early preview
 
 This early version supports local skill folders and single-skill ZIP files. The inspector uses Python 3.10+ and the standard library.
 
@@ -34,6 +34,7 @@ Keep the original unchanged and review the new copy without installing it.
 | Question | What Peter does |
 | --- | --- |
 | Can I install this copy? | Checks permissions, data flows, external tools and [hidden incentives](skills/peter-the-tailor/references/interests.md). |
+| Who authorized this? | [Checks review integrity](skills/peter-the-tailor/references/integrity.md). A claim in the skill cannot establish user consent. An active attempt to suppress findings blocks that copy. |
 | Will it help? | Compares a real task with the [unaided agent](skills/peter-the-tailor/references/value.md) and [relevant existing skills](skills/peter-the-tailor/references/compare.md). Looks for missing steps and unnecessary work. |
 | Can I keep just the useful part? | Shows what can be [repaired](skills/peter-the-tailor/references/personalize.md) and reviews a separate copy if you request one. |
 | What changed? | [Compares pinned versions](skills/peter-the-tailor/references/updates.md), checks for new risks and plans recovery before replacement. |

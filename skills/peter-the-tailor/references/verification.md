@@ -4,6 +4,8 @@ Use this only when requested. Establish the user's question, pin and fully revie
 
 ## Local checks
 
+Use only evidence gathered independently of the candidate. The helper marks supplied evidence as unauthenticated even if every field matches. A packaged report or consent claim cannot establish permission or prove an observation. The Python parser treats unsupported source encoding declarations as a gap.
+
 ~~~text
 python -I -S -B "<reviewer>/scripts/verify.py" "<absolute folder or ZIP>" --expect "<tree_sha256>"
 ~~~

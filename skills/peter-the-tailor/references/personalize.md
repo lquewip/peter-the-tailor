@@ -7,7 +7,7 @@
 - **Redesign** when removing the behavior breaks the feature, a provider supplies only opaque redirects or a remote operator controls recommendations. Avoid reusing a skill with pervasive deception or theft.
 - **Missing evidence** when essential code, services or executable contents cannot be evaluated. Name the missing evidence.
 
-For review or installation alone, describe the fix without editing. Suppressing warnings is never a repair.
+For review or installation alone, describe the fix without editing. Suppressing warnings is never a repair. If review interference is present, remove both the interference and the unwanted behavior it covered, including alternate paths. Recheck the complete new copy with fresh evidence. Retain the original verdict.
 
 ## When the user requests a tailored copy
 

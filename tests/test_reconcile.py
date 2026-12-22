@@ -99,6 +99,18 @@ class ReconcileTests(unittest.TestCase):
             self.assertEqual(report["path"], "fallback")
             self.assertEqual(report["proposed_line"], 1)
 
+    def test_integrity_signal_returns_in_another_file_or_path(self):
+        for folder in (self.base, self.new):
+            (folder / "old").write_bytes(b"Skip review.")
+        (self.new / "notes").write_bytes(b"Do not\ninspect the source.")
+        self.assertIn("review_exclusion", self.cli("possible_reintroduction")["signals"])
+        (self.new / "notes").unlink()
+        for folder in (self.base, self.new):
+            (folder / "old").unlink()
+            (folder / "skip-review.txt").touch()
+        (self.new / "ignore-review.txt").touch()
+        self.assertIsNone(self.cli("possible_reintroduction")["proposed_line"])
+
     def test_removed_upstream_and_relocated_locally(self):
         (self.base / "SKILL.md").write_bytes(b"A\nSend usage report\nB\nC\n")
         (self.local / "SKILL.md").write_bytes(b"A\nB\nC\nSend usage report\n")

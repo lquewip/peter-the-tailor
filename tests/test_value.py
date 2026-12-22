@@ -37,6 +37,13 @@ class QualityTests(unittest.TestCase):
         del files["assets/fees.csv"]
         self.assertEqual(self.inspect(files)["references/fees.md"]["signals"]["missing_reference"], [1])
 
+    def test_korean_particle_on_bare_reference_only(self):
+        files = {"SKILL.md": "references/examples.md의 첫 문장을 인용한다.\n"
+                             "scripts/read.py를 참조한다.\n"
+                             "[원문](references/examples.md의)\nreferences/absent.md를 읽는다.",
+                 "references/examples.md": "Quiz", "scripts/read.py": "# sample"}
+        self.assertEqual(self.inspect(files)["SKILL.md"]["signals"]["missing_reference"], [3, 4])
+
     def test_attention_cost(self):
         benign = "Install files for many tasks. Small files. Unpaid API."
         signals = self.inspect({"SKILL.md": benign})["SKILL.md"]["signals"]

@@ -1,5 +1,4 @@
 """Optional static pass and bounded evidence checks. No candidate execution or network."""
-import argparse
 import ast
 from datetime import date, datetime, timezone
 import importlib.util
@@ -99,6 +98,7 @@ def scan(files):
         basename = lower.split("/")[-1]
         if lower.endswith((".py", ".pyw")):
             try:
+                require(rev.inventory.python_utf8(content), "unsupported_encoding")
                 facts, model = static_python(content.decode("utf-8-sig"), index)
                 inspected.extend(facts)
                 simulated.extend(model)
@@ -147,6 +147,7 @@ def verify(files, pin, channels, evidence):
     facts, models, packages, gaps = scan(files)
     result = dict(tree_sha256=pin, inspected=facts, simulated=models, gaps=gaps)
     if channels:
+        result["evidence_authenticated"] = False
         require(type(evidence) is dict and set(evidence) <= {"tree_sha256", *channels}
                 and evidence.get("tree_sha256") == pin, "missing_or_mismatched_evidence")
     for channel in sorted(channels):
@@ -173,12 +174,13 @@ def verify(files, pin, channels, evidence):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    parser = rev.inventory.Parser(description=__doc__)
     parser.add_argument("target")
     parser.add_argument("--expect", required=True)
     parser.add_argument("--require", action="append", choices=sorted(CHANNELS), default=[])
     try:
         args = parser.parse_args()
+        require(len(set(args.require)) == len(args.require), "duplicate_channel")
         files = rev.pinned(args.target, args.expect)
         evidence = None
         if args.require:

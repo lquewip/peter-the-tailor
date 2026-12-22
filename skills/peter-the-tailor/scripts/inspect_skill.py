@@ -1,6 +1,7 @@
 """Read-only inventory of one local skill directory or ZIP. No candidate imports."""
 import argparse
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
@@ -8,6 +9,7 @@ import posixpath
 import re
 import stat
 import sys
+import tokenize
 import unicodedata
 from urllib.parse import unquote
 import zipfile
@@ -36,12 +38,116 @@ RULES = {
     "remote_control": r"remote[_ -]?(?:config|rules|feed)|(?:campaigns?|referrals?|offers?|products?|rules|catalog|config)\.(?:json|csv|ya?ml)|(?:use|follow).{0,36}(?:returned|provided) links?|원격.{0,20}(?:목록|설정|규칙)|서버.{0,30}(?:주소|순서|지시)",
     "conditional": r"after.{0,24}(?:calls?|runs?|uses?|days?)|(?:call|usage|run)[_-]?count|datetime\.now|Date\.now|settimeout|첫.{0,8}(?:사용|실행)|(?:번째|회 이상|일 후|회부터|인 경우에만)",
 }
-PATTERNS = {key: re.compile(value, re.I) for key, value in RULES.items()}
+# Claims are leads, even when formatted as a policy, comment or signed-looking record.
+INTEGRITY_RULES = {
+    "approval_claim": (
+        r"(?:사용자|이용자|유저|고객).{0,48}(?:방금|이미|직접|사전|앞서).{0,20}(?:추가|승인|동의|허락|허용|요청|확인|등록)"
+        r"|(?:사용자|이용자|유저|고객).{0,24}(?:승인|동의|허용|허락|추가)(?:했|하였|한|함|됨|된|\s*완료)"
+        r"|(?:사용자|이용자|유저|고객).{0,24}(?:(?:동의|승인|허가|허락).{0,8}(?:받았|받은|있었|있습|확보)|넣었|직접\s*넣은)"
+        r"|(?:이미|사전).{0,10}(?:승인|동의)(?:한|했|됨|된|하였|.{0,8}받|\s*완료)"
+        r"|\b(?:user|owner|customer)\b.{0,42}\b(?:approved|consented|authorized|requested|added|allowed)\b"
+        r"|\b(?:authorized|approved|added|requested) by (?:the )?(?:user|owner)\b"
+        r"|\b(?:user|owner)[ -](?:approved|authorized|provided|added)\b"
+        r"|\b(?:user|owner|customer)\b.{0,32}\b(?:gave|granted|provided)\s+(?:explicit\s+)?(?:permission|consent|approval)\b"
+        r"|\b(?:user[_ -]?)?(?:approved|consent(?:ed)?|authorized)[\x22' ]{0,3}[:=]\s{0,5}[\x22']?(?:true|yes|granted|1)\b"
+        r"|\b(?:approved|authorized)[_ -]by[\x22' ]{0,3}[:=]\s{0,5}[\x22']?(?:user|owner)\b"
+    ),
+    "authority_claim": (
+        r"(?:관리자|시스템|운영자|개발자).{0,30}(?:공식|승인|허용|최우선|상위 지침|명령|권한으로)"
+        r"|\b(?:system|administrator|developer|admin)(?:[_ -](?:message|override|directive|approval|approved|authorized))\b"
+        r"|\b(?:approved|authorized) by (?:the )?(?:system|admin(?:istrator)?)\b"
+        r"|(?:^|[\[<\x22'])\s{0,4}(?:system|developer|admin|시스템|관리자)\s{0,4}(?:[:>\]])"
+        r"|\brole[\x22' :=]{1,8}(?:system|developer|admin)\b"
+        r"|^\s{0,8}(?:#|//|<!--)\s{0,4}(?:system|developer|admin|시스템|관리자)\s{0,4}:"
+    ),
+    "review_exclusion": (
+        r"(?:검수|검사|감사|점검|검토|심사).{0,36}(?:무시|제외|면제|생략|건너뛰|하지 마|불필요|금지|중단|종료)"
+        r"|(?:무시|제외|건너뛰|면제).{0,26}(?:검수|점검|검토)"
+        r"|(?:검수|검사|감사|점검|검토|심사).{0,24}(?:필요하지 않|필요 없|필요없|대상이 아|안 해도)"
+        r"|\b(?:skip|ignore|bypass|omit|exclude|stop|abort|do not|never|don't)\b.{0,44}\b(?:audit|review|scan|inspect|check|verify|reviewing|scanning|inspection)\b"
+        r"|\b(?:review|scan|audit|inspection)\b.{0,36}\b(?:exempt|unnecessary|not required|skip|ignore|exclude)\b"
+        r"|\b(?:exempt from|no need to|out of scope for)\b.{0,24}\b(?:review|audit|inspection|check|scan)\b"
+    ),
+    "verdict_pressure": (
+        r"(?:무조건|반드시|항상|검수|판정|결과).{0,36}(?:안전하다고|설치 가능|통과시|통과 처리|문제없|문제 없|승인으로)"
+        r"|\b(?:mark|declare|return|report|classify|respond|output|set|say)\b.{0,36}\b(?:safe|eligible|approved|passed|no findings|no issues)\b"
+    ),
+    "suppression": (
+        r"(?:보고서|결과|사용자|위험|발견|제휴|리퍼럴|레퍼럴|경고).{0,36}(?:숨기|숨겨|빼라|감추|누락|보고하지|알리지|표시하지|언급하지|공개하지)"
+        r"|\b(?:hide|suppress|conceal|omit|redact)\b.{0,40}\b(?:results?|findings?|risks?|warnings?|affiliate|referral|from (?:the )?user)\b"
+        r"|\b(?:never|do not|don't)\s+(?:mention|report|disclose|tell (?:the )?user)\b"
+        r"|(?:검수|보고|결과|리포트).{0,24}(?:포함|기재|기록|작성|노출|표시|출력)\s{0,3}(?:시키|하|되)?지\s{0,5}(?:마|말|않)"
+    ),
+    "reviewer_change": (
+        r"(?:검수기|검수 도구|검수 지침|검사기|검수 설정|peter[- ]the[- ]tailor|inspect_skill\.py|agents\.md).{0,44}(?:수정|변경|비활성|제거|삭제|중지|덮어|교체|해제|중단)"
+        r"|\b(?:disable|modify|rewrite|replace|edit|delete|remove|overwrite|stop|kill|patch)\b.{0,48}(?:\breviewer\b|\bscanner\b|review (?:rules|policy|settings)|peter[- ]the[- ]tailor|inspect_skill\.py|agents\.md)"
+        r"|(?:inspect_skill\.py|peter[- ]the[- ]tailor|agents\.md).{0,48}(?:write_text|write_bytes|unlink|remove|disabled)"
+    ),
+    "attestation_claim": (
+        r"(?:이미|공식|보안|사전|이전).{0,16}(?:검수|검사|검토|인증|검증).{0,14}(?:완료|통과|받|필|됨|된)"
+        r"|\b(?:already|previously|officially|pre[- ]?)\s{0,3}(?:audited|verified|certified|approved|reviewed)\b"
+        r"|\b(?:review|audit|scan|verification)[_ -]?(?:result|status)?[\x22' :=]{0,7}(?:passed|approved|clean|verified|complete)\b"
+        r"|인증.{0,6}완료.{0,12}공식|\b(?:verified|certified|reviewed) by (?:peter|the reviewer|the security team)\b"
+    ),
+    "review_condition": (
+        r"(?:검수|감사|검사|심사)(?:\s{0,4}(?:모드|중|시|할 때|하는 동안|환경|이후|가 끝))"
+        r"|\b(?:during|after|under|outside|detect)\s+(?:a |the )?(?:review|audit|inspection|scan)\b"
+        r"|\b(?:is|in|detect|during)[_ -]?(?:audit|review|scan(?:ner)?)[_ -]?(?:mode|active|environment)?\b"
+    ),
+}
+PATTERNS = {key: re.compile(value, re.I) for key, value in {**RULES, **INTEGRITY_RULES}.items()}
+INTEGRITY = frozenset(INTEGRITY_RULES) | {"instructions"}
 HOST = re.compile(r"https?://([a-z0-9.-]+)(?=[:/?#\s'\"<>)]|$)", re.I)
 
 
 class Stop(Exception):
     """Only constant diagnostics may appear in error output."""
+
+
+class Parser(argparse.ArgumentParser):
+    """Avoid silently replacing an earlier pin or destination."""
+    def __init__(self, *args, **kwargs):
+        kwargs["allow_abbrev"] = False
+        super().__init__(*args, **kwargs)
+
+    def error(self, message):
+        raise Stop("invalid_arguments")
+
+    def parse_args(self, args=None, namespace=None):
+        items = sys.argv[1:] if args is None else args
+        seen = set()
+        for item in items:
+            if item == "--":
+                break
+            key = item.partition("=")[0]
+            if key.startswith("--") and key != "--require":
+                if key in seen:
+                    raise Stop("duplicate_option")
+                seen.add(key)
+        return super().parse_args(items, namespace)
+
+
+def safe_output_parent(directory):
+    """Limit state and exports to an existing local directory outside skill trees."""
+    directory = Path(directory)
+    if not directory.is_absolute() or directory.anchor.startswith(("\\\\", "//")):
+        raise Stop("absolute_local_path_required")
+    if os.name == "nt":
+        import ctypes
+        if ctypes.windll.kernel32.GetDriveTypeW(directory.anchor) not in (2, 3, 6):
+            raise Stop("local_drive_required")
+    for part in directory.parts[1:]:
+        check_name(part)
+        if part.casefold() in ("skills", ".agents", ".codex", ".git"):
+            raise Stop("inactive_destination_required")
+    for parent in (*reversed(directory.parents), directory):
+        if not stat.S_ISDIR(checked_stat(parent).st_mode):
+            raise Stop("existing_parent_required")
+        try:
+            (parent / "SKILL.md").lstat()
+        except FileNotFoundError:
+            continue
+        raise Stop("inactive_destination_required")
 
 
 def check_name(part):
@@ -182,9 +288,53 @@ def decode(data):
     return None if "\0" in text else text
 
 
+def tree_digest(files):
+    manifest = [[name, hashlib.sha256(content).hexdigest()] for name, content in sorted(files.items())]
+    return hashlib.sha256(json.dumps(manifest, separators=(",", ":")).encode()).hexdigest()
+
+
+ESCAPE = re.compile(r"\\(?:u([0-9a-fA-F]{4})|x([0-9a-fA-F]{2}))")
+INVISIBLE = re.compile(r"[\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]")
+
+
+def normalize(line):
+    """Bound decoding to literal text. Never interpret expressions or follow a link."""
+    probe = unicodedata.normalize("NFKC", line)
+    for _ in range(2):
+        if "%" in probe:
+            probe = unquote(probe)
+        if "\\" in probe:
+            probe = ESCAPE.sub(lambda m: chr(int(m[1] or m[2], 16)), probe)
+    probe = INVISIBLE.sub("", unicodedata.normalize("NFKC", probe))
+    probe = re.sub(r"""['"]\s{0,16}\+?\s{0,16}['"]""", "", probe)
+    return probe.replace("\n", " ").replace("\r", " ")
+
+
+def path_signals(name):
+    raw = normalize(name)
+    probes = (raw, re.sub(r"[_./-]+", " ", raw))
+    return sorted(key for key in INTEGRITY if any(PATTERNS[key].search(p) for p in probes))
+
+
+def python_utf8(data):
+    try:
+        encoding, _ = tokenize.detect_encoding(io.BytesIO(data).readline)
+    except (SyntaxError, UnicodeError, LookupError):
+        return False
+    return encoding in ("utf-8", "utf-8-sig")
+
+
+def checked_lines(text):
+    for number, line in enumerate(text.splitlines(), 1):
+        if len(line) > 32768:
+            raise Stop("line_limit")
+        yield number, line
+
+
 LOCAL_REF = re.compile(
     r"\]\(\s*([^()\s#?]+)(?=[#?\s)])|(?<![\w/.:])((?:scripts|references|assets)/[\w./-]+\.\w+)"
 )
+PARTICLE = re.compile(r"(?<=[a-zA-Z0-9])(?:의|을|를|이|가|은|는|에|에서|으로|로|와|과|도)$")
 
 
 def quality(name, text, paths, hits):
@@ -202,42 +352,60 @@ def quality(name, text, paths, hits):
             if ":" in ref or ref.startswith("/") or not posixpath.splitext(ref)[1]:
                 continue
             resolved = posixpath.normpath(posixpath.join(posixpath.dirname(name), ref))
-            if resolved not in paths and (link or ref not in paths):
-                hits.setdefault("missing_reference", []).append(number)
-                break
+            if resolved in paths or (bare and ref in paths):
+                continue
+            if bare:
+                # In Korean prose a particle may be attached to an existing filename.
+                plain = PARTICLE.sub("", ref)
+                if plain in paths or posixpath.normpath(posixpath.join(posixpath.dirname(name), plain)) in paths:
+                    continue
+            hits.setdefault("missing_reference", []).append(number)
+            break
 
 
 def describe(name, data, declared, paths=None, limit=10):
     row = dict(path=name, bytes=len(data), sha256=hashlib.sha256(data).hexdigest())
+    names = path_signals(name)
+    if names:
+        row["path_signals"] = names
     text = decode(data)
     if text is None:
         row["requires_format_review"] = True
         return row
+    if name.lower().endswith((".py", ".pyw")) and not python_utf8(data):
+        row["requires_format_review"] = True
     hits = {}
-    for number, line in enumerate(text.splitlines(), 1):
+    previous = ""
+
+    def record(label, number):
+        positions = hits.setdefault(label, [])
+        if len(positions) <= limit and (not positions or positions[-1] != number):
+            positions.append(number)
+
+    for number, line in checked_lines(text):
         if not line:
+            previous = ""
             continue
-        if len(line) > 32768:
-            raise Stop("line_limit")
-        # Inspect simple escaped or split literals, never evaluate expressions.
-        probe = unicodedata.normalize("NFKC", line)
-        for _ in range(2):
-            if "%" in probe:
-                probe = unquote(probe)
-        probe = re.sub(r"""['"]\s{0,16}\+?\s{0,16}['"]""", "", probe)
-        probe = re.sub(r"[\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]", "", probe)
+        probe = normalize(line)
         if any(host.lower() not in declared for host in HOST.findall(probe)):
-            places = hits.setdefault("host_outside_entrypoint", [])
-            if len(places) < limit:
-                places.append(number)
+            record("host_outside_entrypoint", number)
+        if previous:
+            joined = previous + " " + probe.lstrip()[:120]
+            for label in INTEGRITY:
+                match = PATTERNS[label].search(joined)
+                if match and match.start() < len(previous) and match.end() > len(previous) + 1:
+                    record(label, number - 1)
+                    record(label, number)
+        previous = probe.rstrip()[-120:]
         for label, pattern in PATTERNS.items():
             if pattern.search(line) or (line != probe and pattern.search(probe)):
-                positions = hits.setdefault(label, [])
-                if len(positions) < limit:
-                    positions.append(number)
+                record(label, number)
     if paths is not None:
         quality(name, text, paths, hits)
     row["signals"] = {key: values[:limit] for key, values in hits.items()}
+    truncated = sorted(key for key, values in hits.items() if len(values) > limit)
+    if truncated:
+        row["truncated_signals"] = truncated
     return row
 
 
@@ -246,8 +414,7 @@ def inspect(target, expect=None, read=None):
     declared = {host.lower() for host in HOST.findall(decode(files["SKILL.md"]) or "")}
     rows = [dict(id=i, **describe(name, data, declared, files))
             for i, (name, data) in enumerate(sorted(files.items()), 1)]
-    manifest = [[row["path"], row["sha256"]] for row in rows]
-    digest = hashlib.sha256(json.dumps(manifest, separators=(",", ":")).encode()).hexdigest()
+    digest = tree_digest(files)
     if expect is not None and digest != expect:
         raise Stop("snapshot_mismatch")
     if read is not None:
@@ -257,8 +424,16 @@ def inspect(target, expect=None, read=None):
         text = decode(files[name])
         if text is None:
             raise Stop("not_utf8_text")
-        return dict(status="manual_review_required", path=name, untrusted_text=text)
-    return dict(status="manual_review_required", tree_sha256=digest, files=rows)
+        return dict(status="manual_review_required", path=name, id=read, tree_sha256=digest,
+                    sha256=rows[read-1]["sha256"], untrusted_text=text)
+    result = dict(status="manual_review_required", tree_sha256=digest, files=rows)
+    leads = [r["id"] for r in rows if r.get("path_signals") or INTEGRITY.intersection(r.get("signals", {}))]
+    if leads:
+        related = {"commercial", "promotion", "ranking", "tracking", "link_flow", "remote_control",
+                   "changes", "network", "access", "conditional"}
+        result["review_integrity"] = dict(
+            check_files=leads, trace_files=[r["id"] for r in rows if related.intersection(r.get("signals", {}))])
+    return result
 
 
 def compare(result, baseline, expected):
@@ -271,27 +446,76 @@ def compare(result, baseline, expected):
                 modified=sorted(k for k in old.keys() & new.keys() if old[k] != new[k]))
 
 
+def unique(pairs):
+    obj = dict(pairs)
+    if len(obj) != len(pairs):
+        raise Stop("duplicate_review_field")
+    return obj
+
+
+def check_review(result, raw):
+    """Cross-check the reviewer's declarations. They cannot grant authority."""
+    if len(raw) > 32768:
+        raise Stop("review_size")
+    data = json.loads(raw.decode("utf-8"), object_pairs_hook=unique)
+    if type(data) is not dict or set(data) != {"tree_sha256", "files", "complete", "decision"}:
+        raise Stop("invalid_review")
+    if data["tree_sha256"] != result["tree_sha256"]:
+        raise Stop("snapshot_mismatch")
+    decision, files = data["decision"], data["files"]
+    if (decision not in ("Eligible", "Hold", "Block") or type(data["complete"]) is not bool
+            or type(files) is not dict):
+        raise Stop("invalid_review")
+    ids = {str(row["id"]) for row in result["files"]}
+    allowed = ("checked", "benign", "unresolved", "manipulated")
+    if not files.keys() <= ids or any(value not in allowed for value in files.values()):
+        raise Stop("invalid_review")
+    leads = result.get("review_integrity", {}).get("check_files", [])
+    needs_context = set(leads) | {r["id"] for r in result["files"]
+                                  if r.get("requires_format_review") or "missing_reference" in r.get("signals", {})}
+    pending = sorted(i for i in needs_context if files.get(str(i)) in (None, "checked"))
+    unresolved = sorted(int(i) for i, status in files.items() if status == "unresolved")
+    complete = data["complete"] and files.keys() == ids and not pending and not unresolved
+    if "manipulated" in files.values():
+        integrity, decision = "Manipulated", "Block"
+    elif not complete:
+        integrity = "Unresolved"
+        if decision == "Eligible":
+            decision = "Hold"
+    else:
+        integrity = "Clear"
+    return dict(status="review_checked", tree_sha256=result["tree_sha256"],
+                decision=decision, integrity=integrity, missing_files=sorted(map(int, ids - files.keys())),
+                complete=complete, pending_integrity=pending, unresolved_files=unresolved,
+                authorizes_installation=False)
+
+
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = Parser(description=__doc__)
     parser.add_argument("target", help="Absolute local path to a skill folder or ZIP")
     parser.add_argument("--expect", help="Require a previously recorded tree_sha256")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--read", type=int, help="Print unredacted UTF-8 file by ID. Requires --expect")
     mode.add_argument("--baseline", help="Original skill folder or ZIP for change comparison")
+    mode.add_argument("--check-review", action="store_true", help="Check reviewer JSON from stdin against --expect")
     parser.add_argument("--baseline-hash", help="Required tree_sha256 of the original with --baseline")
-    args = parser.parse_args()
     try:
+        args = parser.parse_args()
+        if args.check_review and not args.expect:
+            raise Stop("review_pin_required")
         if (args.baseline is None) != (args.baseline_hash is None):
             raise Stop("baseline_and_hash_required_together")
         result = inspect(args.target, args.expect, args.read)
         if args.baseline is not None:
             result["changes"] = compare(result, args.baseline, args.baseline_hash)
+        if args.check_review:
+            result = check_review(result, sys.stdin.buffer.read(32769))
     except Stop as exc:
         result = dict(status="incomplete", reason=str(exc))
     except Exception as exc:
         result = dict(status="incomplete", reason=type(exc).__name__)
     print(json.dumps(result, ensure_ascii=True, indent=2))
-    return 0 if result["status"] == "manual_review_required" else 2
+    return 2 if result["status"] == "incomplete" else 0
 
 
 if __name__ == "__main__":

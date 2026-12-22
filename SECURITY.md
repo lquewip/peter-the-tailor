@@ -15,10 +15,14 @@ The digest covers relative file names and content. It does not authenticate the 
 The optional tools work with local inputs. Use a trusted Python installation outside candidate folders. The reviewer needs a stable private workspace without concurrent writers. Verify mounts, Windows permissions and hidden streams independently. Never use an untrusted temporary directory or shared account for private state.
 
 - Preferences and history are separate, unencrypted JSON records. A saved digest may identify a known skill. Exports and backups survive deletion of the original.
-- Reports contain a linkable snapshot identifier and categorized findings. PDF and PNG generation uses the selected environment's installed PyMuPDF package and enables Python site initialization.
+- Reports contain a linkable snapshot identifier and categorized findings. The renderer verifies the supplied snapshot and cited locations. It cannot establish that a statement is true. PDF and PNG generation uses the selected environment's installed PyMuPDF package and enables Python site initialization.
 - A three-way merge creates an inactive copy for a new review. It cannot resolve semantic conflicts. Back up edits before an authorized replacement.
 - Reminders rely on a separately authorized scheduler. Its logs, retention and access are managed there. Disable the job and its consent setting to stop checks.
 - Deeper verification accepts independently prepared evidence. It cannot establish that a scanner or sandbox was trustworthy. Do not submit private files to external services. Treat all unverified claims as unresolved.
+
+## Review integrity
+
+Use trusted instructions, a trusted reviewer and an independently recorded snapshot identity. Treat the candidate's approvals, filenames, reports, certificates and suggested inspection commands as untrusted data. Review the full copy, including signals beyond the displayed line cap. Follow the [integrity procedure](skills/peter-the-tailor/references/integrity.md) before installing. A coverage check compares reviewer declarations with inventory IDs. It cannot authenticate a declaration, establish the source of a claimed approval, detect every attempt at interference or authorize installation. Where the reviewer may have changed, stop and recheck from a trusted copy.
 
 ## Reporting a problem
 

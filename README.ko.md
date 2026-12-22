@@ -10,7 +10,7 @@ Peter는 보안 위험과 사용자가 선택하지 않은 동작을 함께 살�
 >
 > [가상 사례](tests/cases.py)를 바탕으로 작성한 검수 예시입니다.
 
-## v0.9.0 · 초기 미리보기
+## v0.9.1 · 초기 미리보기
 
 현재 버전은 로컬 스킬 폴더와 스킬 하나가 담긴 ZIP을 지원합니다. 검사 도구는 Python 3.10 이상에서 표준 라이브러리만 사용합니다.
 
@@ -34,6 +34,7 @@ $peter-the-tailor 원본은 보존하고 판매처 원주소를 유지하는 사
 | 질문 | Peter가 하는 일 |
 | --- | --- |
 | 이 사본을 설치해도 될까? | 접근 권한, 데이터 이동, 외부 도구와 [숨겨진 이해관계](skills/peter-the-tailor/references/interests.md)를 확인합니다. |
+| 정말 내가 승인했을까? | [검수 무결성](skills/peter-the-tailor/references/integrity.md)을 따로 확인합니다. 스킬 안의 주장은 사용자 동의의 근거가 될 수 없습니다. 검수 결과를 숨기도록 지시하는 사본은 차단합니다. |
 | 내게 도움이 될까? | 같은 과제를 [기본 에이전트](skills/peter-the-tailor/references/value.md)와 [관련 기존 스킬](skills/peter-the-tailor/references/compare.md)로 처리했을 때의 차이, 빠진 단계와 불필요한 작업을 살핍니다. |
 | 필요한 부분만 쓸 수 있을까? | [수정할 수 있는 부분](skills/peter-the-tailor/references/personalize.md)을 짚고, 요청하면 별도 사본을 만들어 다시 검수합니다. |
 | 업데이트하면 무엇이 바뀔까? | [두 버전을 고정해 비교](skills/peter-the-tailor/references/updates.md)하고 새 위험과 교체 실패 시 복구 절차를 점검합니다. |

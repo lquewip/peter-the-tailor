@@ -10,6 +10,8 @@ The helper limits each file to 2 MiB, total file data to 16 MiB, ZIP input to 8 
 
 ## Only when installation or replacement was requested
 
+Before an Eligible decision can lead to installation, run the [pinned integrity check](integrity.md). Verify both the reviewer's decision and the user's actual request. No helper, stored record or document authorizes the change.
+
 1. Check how the local installer handles revisions, credentials and redirects. If it downloads a whole repository, verify archive size and structure before extraction. Use a full commit ID, explicit subpath and inactive destination. Avoid moving branch URLs that override a pinned ref, unexpected Git or SSH fallback and token forwarding. Never fetch a fresh branch head after review.
 2. Validate the real destination and a single safe folder name. Check all relevant discovery paths for name collisions, system entries, links and junctions. Never replace an existing copy under a routine install request. For an authorized replacement, preserve the installed version and local edits in a recovery copy outside discovery paths. Review the full update and highlight changes in access, data flows and dependencies.
 3. Repeat the inventory of the staged folder with `--expect "<reviewed tree_sha256>"`. The digest covers sorted relative file paths and file bytes through their SHA-256 hashes. Check executable permissions, streams and other metadata separately. Exclude extraneous metadata. Stop on any mismatch.

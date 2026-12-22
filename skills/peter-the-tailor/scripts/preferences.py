@@ -1,6 +1,5 @@
 """Manage one explicitly selected private profile or history. No auto-discovery."""
-import argparse
-import ctypes
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -9,6 +8,10 @@ import stat
 import sys
 import tempfile
 
+
+spec = importlib.util.spec_from_file_location("inspect_skill", Path(__file__).with_name("inspect_skill.py"))
+inventory = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(inventory)
 
 OPTIONS = {
     "language": ("auto", "en", "ko"),
@@ -63,11 +66,7 @@ def checked(path, directory):
 def private_directory(root):
     require(root.is_absolute() and not root.anchor.startswith(("\\\\", "//")))
     require(root != Path(root.anchor) and ".." not in root.parts)
-    if os.name == "nt":
-        require(ctypes.windll.kernel32.GetDriveTypeW(root.anchor) in (2, 3, 6))
-    for parent in reversed(root.parents):
-        info = parent.lstat()
-        require(stat.S_ISDIR(info.st_mode) and not getattr(info, "st_file_attributes", 0) & 0x400)
+    inventory.safe_output_parent(root)
     checked(root, True)
 
 
@@ -125,7 +124,7 @@ def handle(args):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = inventory.Parser(description=__doc__)
     parser.add_argument("root", type=Path)
     parser.add_argument("context", choices=["personal", "work"])
     parser.add_argument("kind", choices=["profile", "history"])
@@ -133,7 +132,7 @@ def main():
     parser.add_argument("--consent", action="store_true")
     try:
         result = handle(parser.parse_args())
-    except (ValueError, TypeError, OSError, RecursionError):
+    except (inventory.Stop, ValueError, TypeError, OSError, RecursionError):
         print('{"status":"incomplete","reason":"check_private_store_input_and_consent"}')
         return 2
     print(json.dumps(result))

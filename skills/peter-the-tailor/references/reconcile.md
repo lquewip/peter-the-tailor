@@ -4,7 +4,7 @@ Use the exact previous upstream version as the common base. If its provenance or
 
 ## Only on request to create a separate copy
 
-If one side removes a line and the other relocates it, check whether the proposed copy would restore the removed behavior. The helper checks normalized text in both directions, including moves between files.
+If one side removes a line and the other relocates it, check whether the proposed copy would restore the removed behavior. The helper checks normalized text in both directions, including moves between files. Locally removed signal categories are also checked against filenames and adjacent lines in the merged copy. A filename-only conflict has no proposed line number.
 
 Use trusted tools and stable local folders or ZIPs. Inventory all three trees separately and supply their actual `tree_sha256` values. Choose an absent folder under an existing, private local parent outside every discovery path and input tree. Exclude concurrent writers. The [merge helper](../scripts/reconcile.py) rejects existing destinations, skill ancestors, links in the parent chain and common active locations including `skills`, `.agents` and `.codex`. Check custom discovery roots and mounted storage yourself.
 

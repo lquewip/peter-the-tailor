@@ -1,10 +1,15 @@
 """Evaluate one user-approved schedule from stdin. No network, writes or installation."""
-import argparse
 from datetime import datetime, timedelta, timezone
+import importlib.util
 import json
+from pathlib import Path
 import re
 import sys
 
+
+spec = importlib.util.spec_from_file_location("inspect_skill", Path(__file__).with_name("inspect_skill.py"))
+inventory = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(inventory)
 
 FIELDS = {"enabled", "consent", "source", "reviewed", "start", "expires", "last_check",
           "interval_hours", "retention_days", "alerts"}
@@ -58,20 +63,15 @@ def gate(raw, now, source=None, latest=None):
                 alert_requested=changed and config["alerts"], retention_days=days)
 
 
-class Parser(argparse.ArgumentParser):
-    def error(self, message):
-        raise ValueError("invalid_arguments")
-
-
 def main():
-    parser = Parser(description=__doc__, allow_abbrev=False)
+    parser = inventory.Parser(description=__doc__)
     parser.add_argument("--source")
     parser.add_argument("--latest")
     try:
         args = parser.parse_args()
         raw = sys.stdin.buffer.read(4097)
         result = gate(raw, datetime.now(timezone.utc), args.source, args.latest)
-    except (ValueError, TypeError, RecursionError, OSError):
+    except (inventory.Stop, ValueError, TypeError, RecursionError, OSError):
         print(json.dumps(dict(status="incomplete", reason="invalid_schedule_or_observation")))
         return 2
     print(json.dumps(result))

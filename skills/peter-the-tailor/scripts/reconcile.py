@@ -1,11 +1,9 @@
 """Merge pinned UTF-8 skill trees into a fresh inactive review folder only."""
-import argparse
 from collections import Counter
 import importlib.util
 import json
 import os
 from pathlib import Path
-import stat
 import sys
 import unicodedata
 
@@ -52,10 +50,37 @@ def normalized(line):
     return " ".join(unicodedata.normalize("NFKC", line).casefold().split())
 
 
-def check_returns(base, local, merged, *, exact_only=False):
+def signal_entries(tree):
+    """Preserve file and adjacent-line context. Path-only matches have no line."""
+    files = {name: "".join(rows).encode() for name, rows in tree.items()}
+    for name, rows in tree.items():
+        for label in inventory.path_signals(name):
+            yield (name, None, label), None
+        for number, labels in rev.signal_map(name, files, rows).items():
+            key = normalized(rows[number - 1])
+            for label in sorted(labels):
+                yield (name, key, label), number
+
+
+def check_signals(base, local, merged):
+    if base == local or local == merged:
+        return
+    retained = Counter(entry for entry, _ in signal_entries(local))
+    lost = Counter(entry for entry, _ in signal_entries(base)) - retained
+    labels = {label for _, _, label in lost}
+    if not labels:
+        return
+    for entry, number in signal_entries(merged):
+        if retained[entry]:
+            retained[entry] -= 1
+        elif entry[2] in labels:
+            raise Conflict("possible_reintroduction", entry[0], proposed_line=number,
+                           signals=[entry[2]])
+
+
+def check_returns(base, local, merged):
     # Match across paths so a renamed script cannot silently restore a removed line.
     removed = set()
-    labels = set()
     for name, rows in base.items():
         kept = Counter(map(normalized, local.get(name, [])))
         for line in rows:
@@ -64,8 +89,6 @@ def check_returns(base, local, merged, *, exact_only=False):
                 kept[key] -= 1
             elif key:
                 removed.add(key)
-                if not exact_only:
-                    labels.update(rev.signals(line))
     if not removed:
         return
     for name, rows in merged.items():
@@ -75,10 +98,8 @@ def check_returns(base, local, merged, *, exact_only=False):
             if kept[key]:
                 kept[key] -= 1
                 continue
-            hits = labels & rev.signals(line) if labels else set()
-            if key in removed or hits:
-                raise Conflict("possible_reintroduction", name, proposed_line=number,
-                               signals=sorted(hits))
+            if key in removed:
+                raise Conflict("possible_reintroduction", name, proposed_line=number, signals=[])
 
 
 def read_tree(path, pin):
@@ -104,26 +125,18 @@ def merge(base, local, new):
             merged[name], files[name] = rows, data
     check_returns(base, local, merged)
     # A locally moved line may have been removed intentionally by upstream.
-    check_returns(base, new, merged, exact_only=True)
+    check_returns(base, new, merged)
+    check_signals(base, local, merged)
     return files
 
 
 def check_destination(output):
     if not output.is_absolute() or output.anchor.startswith(("//", "\\\\")) or not output.name:
         raise Stop("absolute_local_path_required")
-    if os.name == "nt":
-        import ctypes
-        if ctypes.windll.kernel32.GetDriveTypeW(output.anchor) not in (2, 3, 6):
-            raise Stop("local_drive_required")
-    for part in output.parts[1:]:
-        inventory.check_name(part)
-        if part.casefold() in ("skills", ".agents", ".codex", ".git"):
-            raise Stop("inactive_destination_required")
-    for parent in reversed(output.parents):
-        if not stat.S_ISDIR(inventory.checked_stat(parent).st_mode):
-            raise Stop("existing_parent_required")
-        if os.path.lexists(parent / "SKILL.md"):
-            raise Stop("inactive_destination_required")
+    inventory.check_name(output.name)
+    if output.name.casefold() in ("skills", ".agents", ".codex", ".git"):
+        raise Stop("inactive_destination_required")
+    inventory.safe_output_parent(output.parent)
     if os.path.lexists(output):
         raise Stop("fresh_destination_required")
 
@@ -156,13 +169,13 @@ def write_new(output, files):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = inventory.Parser(description=__doc__)
     for name in ("base", "local", "new"):
         parser.add_argument(name)
         parser.add_argument(f"--{name}-hash", required=True)
     parser.add_argument("--output", type=Path, required=True)
-    args = parser.parse_args()
     try:
+        args = parser.parse_args()
         files = merge(read_tree(args.base, args.base_hash), read_tree(args.local, args.local_hash),
                       read_tree(args.new, args.new_hash))
         pin = write_new(args.output, files)

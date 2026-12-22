@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.1 · Unreleased
+
+- Trace claimed approvals, reviewer impersonation, interference and suppressed findings across the reviewed files. Distinguish active instructions from quotations. A confirmed attempt blocks the affected copy.
+- Check a reviewer's coverage and decisions against a pinned inventory with [the integrity check](skills/peter-the-tailor/references/integrity.md). Return file identity on individual reads and indicate truncated signal lists.
+- [Report generation](skills/peter-the-tailor/references/reports.md) now requires `--target`, `--expect` and an integrity assessment. Review the pinned copy again before migrating an older summary. The renderer validates cited locations and rejects contradictory decisions.
+- Protect skill directories from state and report writes. Reject ambiguous helper arguments. Flag unsupported Python source encodings during deeper review.
+
 ## 0.9.0 · Unreleased
 
 [Deeper review](skills/peter-the-tailor/references/verification.md) can trace simple Python conditions, compare exact dependency pins with a supplied list and check evidence from separate scans or isolated trials. No sandbox or external scanner is bundled.

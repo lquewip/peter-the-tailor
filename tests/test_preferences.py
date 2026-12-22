@@ -34,6 +34,13 @@ class Settings(unittest.TestCase):
         self.run_tool("append", {"snapshot": "real location"}, "history", ok=False)
         self.assertEqual(list(self.root.iterdir()), [])
 
+    def test_storage_inside_candidate_is_rejected(self):
+        (self.root / "SKILL.md").write_bytes(b"Candidate")
+        self.root = self.root / "nested"
+        self.root.mkdir(mode=0o700)
+        self.run_tool("replace", {"cost": "ask"}, ok=False)
+        self.assertEqual(list(self.root.iterdir()), [])
+
     def test_context_and_store_isolation(self):
         private = {"cost": "ask", "promotion": "user-selected"}
         self.run_tool("replace", private, context="personal")

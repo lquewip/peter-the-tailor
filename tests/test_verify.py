@@ -104,10 +104,15 @@ except TimeoutError:
         self.assertNotIn("advisories", invalid)
         self.cli(channels=["scanner"], evidence={"advisories": feed}, ok=False)
 
+    def test_unreviewed_source_encoding(self):
+        (self.target / "offers.py").write_bytes(b"# coding: latin-1\nx = 'value'\n")
+        self.assertEqual(self.cli(ok=False)["gaps"][0]["reason"], "python_analysis_incomplete")
+
     def test_failure_is_not_clearance(self):
         self.cli(pin="0" * 64, ok=False)
         entry = {"complete": True, "findings": 2}
         result = self.cli(channels=["scanner"], evidence={"scanner": entry})
+        self.assertFalse(result["evidence_authenticated"])
         self.assertEqual(result["reported_findings"], 2)
         self.cli(channels=["scanner"], evidence={"scanner": entry, "tree_sha256": "a"*64}, ok=False)
         self.cli(channels=["scanner"], evidence={"scanner": {"complete": False, "findings": 0}}, ok=False)
