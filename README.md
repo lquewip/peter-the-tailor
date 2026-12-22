@@ -10,7 +10,7 @@ Peter is a Codex skill that looks for risky behavior and choices someone else ma
 >
 > *Illustrative review of a [synthetic example](tests/cases.py).*
 
-## Try v0.8.0 · Early preview
+## Try v0.9.0 · Early preview
 
 This early version supports local skill folders and single-skill ZIP files. The inspector uses Python 3.10+ and the standard library.
 
@@ -29,17 +29,24 @@ $peter-the-tailor Make a separate copy that preserves original seller URLs.
 Keep the original unchanged and review the new copy without installing it.
 ~~~
 
-Peter weighs the benefit over the unaided agent separately from safety. The inventory points to missing files, broad triggers, repeated instructions and cost signals. A reviewer checks their meaning.
+## What does Peter check?
 
-For overlap and conflicts, Peter compares relevant alternatives on the same task using available descriptions and authorized evidence. It can suggest keeping, adding, replacing or combining skills.
+| Question | What Peter does |
+| --- | --- |
+| Can I install this copy? | Checks permissions, data flows, external tools and [hidden incentives](skills/peter-the-tailor/references/interests.md). |
+| Will it help? | Compares a real task with the [unaided agent](skills/peter-the-tailor/references/value.md) and [relevant existing skills](skills/peter-the-tailor/references/compare.md). Looks for missing steps and unnecessary work. |
+| Can I keep just the useful part? | Shows what can be [repaired](skills/peter-the-tailor/references/personalize.md) and reviews a separate copy if you request one. |
+| What changed? | [Compares pinned versions](skills/peter-the-tailor/references/updates.md), checks for new risks and plans recovery before replacement. |
 
-For updates, compare two pinned snapshots with [the update guide](skills/peter-the-tailor/references/updates.md). The helper reports changed lines and signals. Installation and recovery remain separate actions.
+<details>
+<summary>Optional tools and their requirements</summary>
 
-Opt in to [local preferences and history](skills/peter-the-tailor/references/preferences.md) separately. Personal and work records are isolated. The helper stores plain JSON only on request.
+- Save [preferences and review history](skills/peter-the-tailor/references/preferences.md) separately in local JSON. Keep work and personal settings apart.
+- Request an [offline report](skills/peter-the-tailor/references/reports.md) in English or Korean. HTML, SVG summaries and flow diagrams use the standard library. PDF and PNG require a trusted PyMuPDF environment.
+- [Reconcile three versions](skills/peter-the-tailor/references/reconcile.md) in a new inactive text copy. Review conflicts before replacement. [Reminders](skills/peter-the-tailor/references/reminders.md) need a separately authorized scheduler and source.
+- Request [deeper review](skills/peter-the-tailor/references/verification.md) of Python conditions, exact dependency pins against supplied advisories and evidence from independent checks. Peter does not bundle a sandbox or external scanner.
 
-Request [an offline report](skills/peter-the-tailor/references/reports.md) in English or Korean. HTML, SVG summaries and flow diagrams use the standard library. PDF and PNG need a trusted installation of PyMuPDF.
-
-A [three-way merge](skills/peter-the-tailor/references/reconcile.md) can preserve local edits in a new inactive text copy. [Optional reminders](skills/peter-the-tailor/references/reminders.md) require a separately authorized host scheduler and source. Peter has no background service.
+</details>
 
 ## How it works
 

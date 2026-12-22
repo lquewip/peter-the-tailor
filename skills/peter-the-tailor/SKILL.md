@@ -1,9 +1,9 @@
 ---
 name: peter-the-tailor
 license: Peter the Tailor License 1.0 (see LICENSE)
-description: Review agent skills before installation or updates for risk, hidden incentives, quality and fit. Tailor a separate copy on request. 스킬 설치 전 검수, 제휴·추적 확인, 설치 가치 판단, 개인화와 재검수에 사용한다.
+description: Review agent skills before installation or updates for risk, unwanted incentives, quality and fit. Compare, customize or maintain reviewed copies on request. 스킬 설치·업데이트 검수, 제휴·추적 확인, 중복 비교, 개인화, 재검수와 검수 보고서에 사용한다.
 metadata:
-  version: "0.8.0"
+  version: "0.9.0"
 ---
 
 # Peter the Tailor
@@ -36,6 +36,8 @@ Read **all files**, even those with no signals. For a non-sensitive text entry i
 2. Trace who reads what, where data goes and what changes at setup, first use, later runs and on failure. Check shell and path inputs, secrets, logs, external hosts, deletion, persistence, privileges and combined access across tools. Compare access with the minimum the task needs.
 3. Check missing references, binaries, concealed text, mutable downloads, dependency origin, version and integrity, installation hooks and delegated behavior. Consider delayed triggers, remote instructions and fallback paths. A host absent from SKILL.md is a lead, not proof of abuse.
 4. Look for benefits or costs the user did not choose, including promotions, forced defaults, subscriptions and usage reporting. For search, ranking, generated links, integrations or related signals, apply the [incentive checks](references/interests.md). Disclosure alone does not establish consent.
+
+For an explicitly requested deeper check, use the [verification guide](references/verification.md). Keep static evidence, synthetic comparisons and separately obtained observations distinct. An unavailable requested check stays incomplete. Never run a candidate on this host.
 
 ## Is it worth installing?
 

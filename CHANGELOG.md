@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.0 · Unreleased
+
+[Deeper review](skills/peter-the-tailor/references/verification.md) can trace simple Python conditions, compare exact dependency pins with a supplied list and check evidence from separate scans or isolated trials. No sandbox or external scanner is bundled.
+
 ## 0.8.0 · Unreleased
 
 A [three-way merge](skills/peter-the-tailor/references/reconcile.md) can preserve local edits in a new inactive text copy. [Optional reminders](skills/peter-the-tailor/references/reminders.md) require a separately authorized host scheduler and source. Peter has no background service.

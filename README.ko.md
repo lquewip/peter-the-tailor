@@ -10,7 +10,7 @@ Peter는 보안 위험과 사용자가 선택하지 않은 동작을 함께 살�
 >
 > [가상 사례](tests/cases.py)를 바탕으로 작성한 검수 예시입니다.
 
-## v0.8.0 · 초기 미리보기
+## v0.9.0 · 초기 미리보기
 
 현재 버전은 로컬 스킬 폴더와 스킬 하나가 담긴 ZIP을 지원합니다. 검사 도구는 Python 3.10 이상에서 표준 라이브러리만 사용합니다.
 
@@ -29,17 +29,24 @@ $peter-the-tailor 원본은 보존하고 판매처 원주소를 유지하는 사
 사본도 다시 검수해 줘. 설치는 하지 마.
 ~~~
 
-Peter는 안전성과 별개로 기본 에이전트에 비해 얻는 이점을 평가합니다. 검사 도구가 누락 가능성이 있는 파일, 넓은 호출 조건, 반복 지침과 비용 단서를 찾고 에이전트가 맥락을 확인합니다.
+## 무엇을 확인하나요?
 
-기능이 겹치거나 지침이 충돌할 때는 확인 가능한 설명과 허용된 자료로 같은 과제를 비교합니다. 기존 유지, 추가, 교체 또는 일부 통합을 제안할 수 있습니다.
+| 질문 | Peter가 하는 일 |
+| --- | --- |
+| 이 사본을 설치해도 될까? | 접근 권한, 데이터 이동, 외부 도구와 [숨겨진 이해관계](skills/peter-the-tailor/references/interests.md)를 확인합니다. |
+| 내게 도움이 될까? | 같은 과제를 [기본 에이전트](skills/peter-the-tailor/references/value.md)와 [관련 기존 스킬](skills/peter-the-tailor/references/compare.md)로 처리했을 때의 차이, 빠진 단계와 불필요한 작업을 살핍니다. |
+| 필요한 부분만 쓸 수 있을까? | [수정할 수 있는 부분](skills/peter-the-tailor/references/personalize.md)을 짚고, 요청하면 별도 사본을 만들어 다시 검수합니다. |
+| 업데이트하면 무엇이 바뀔까? | [두 버전을 고정해 비교](skills/peter-the-tailor/references/updates.md)하고 새 위험과 교체 실패 시 복구 절차를 점검합니다. |
 
-업데이트에서는 [변경 검수 절차](skills/peter-the-tailor/references/updates.md)에 따라 두 사본을 고정하고 수정된 줄과 위험 단서를 확인합니다. 설치와 복구는 별도 작업입니다.
+<details>
+<summary>선택 기능과 필요한 환경</summary>
 
-[로컬 선호 설정과 이력](skills/peter-the-tailor/references/preferences.md)은 개인용과 업무용을 나눠 각각 선택할 수 있습니다. 저장을 요청할 때만 일반 JSON 파일을 만듭니다.
+- [선호 설정과 검수 이력](skills/peter-the-tailor/references/preferences.md)은 각각 선택해서 로컬 JSON에 저장합니다. 개인용·업무용을 구분할 수 있습니다.
+- 한영 [오프라인 보고서](skills/peter-the-tailor/references/reports.md)를 요청할 수 있습니다. HTML, SVG 요약과 경로도는 표준 라이브러리로 생성하며 PDF와 PNG는 신뢰할 수 있는 PyMuPDF 환경이 필요합니다.
+- [세 사본 대조](skills/peter-the-tailor/references/reconcile.md)로 사용자 수정을 유지한 새 텍스트 사본을 만듭니다. 교체 전 충돌을 검토합니다. [알림](skills/peter-the-tailor/references/reminders.md)에는 별도 승인한 스케줄러와 출처가 필요합니다.
+- [고급 검증](skills/peter-the-tailor/references/verification.md)은 Python 조건을 모의 비교하고, 지정된 의존성 버전과 제공된 목록을 대조하며 별도 검사의 근거를 확인합니다. 격리 환경과 외부 검사기는 포함하지 않습니다.
 
-[오프라인 보고서](skills/peter-the-tailor/references/reports.md)는 한국어와 영어를 지원합니다. HTML, SVG 요약과 경로도는 표준 라이브러리로 생성하고 PDF와 PNG는 신뢰할 수 있는 기존 PyMuPDF 환경이 필요합니다.
-
-[세 사본 대조](skills/peter-the-tailor/references/reconcile.md)로 사용자 수정을 유지한 새 텍스트 사본을 만들 수 있습니다. [선택형 알림](skills/peter-the-tailor/references/reminders.md)은 별도로 승인한 외부 스케줄러와 출처가 필요합니다. 자체 백그라운드 서비스는 없습니다.
+</details>
 
 ## 동작 방식
 

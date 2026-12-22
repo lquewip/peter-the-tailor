@@ -3,6 +3,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import runpy
 import stat
 import subprocess
@@ -20,6 +21,29 @@ HELPER = runpy.run_path(str(SCRIPT))
 
 
 class DistributionTests(unittest.TestCase):
+    def test_skill_is_self_contained(self):
+        root = SCRIPT.parents[1]
+        for doc in root.rglob("*.md"):
+            for ref in re.findall(r"\]\(([^)]+)\)", doc.read_text(encoding="utf-8")):
+                if "://" in ref:
+                    continue
+                dest = (doc.parent / ref.partition("#")[0]).resolve()
+                self.assertTrue(dest.is_relative_to(root) and dest.is_file(), (doc.name, ref))
+        ui = (root / "agents/openai.yaml").read_text(encoding="utf-8")
+        for icon in re.findall(r'icon_(?:small|large): "([^"]+)"', ui):
+            self.assertTrue((root / icon).is_file())
+
+    def test_folder_and_standalone_zip_match(self):
+        root = SCRIPT.parents[1]
+        original = HELPER["inspect"](root)
+        with tempfile.TemporaryDirectory() as tmp:
+            bundle = Path(tmp).resolve() / "standalone.zip"
+            with zipfile.ZipFile(bundle, "w", zipfile.ZIP_DEFLATED) as archive:
+                for item in original["files"]:
+                    archive.write(root / item["path"], "peter-the-tailor/" + item["path"])
+            actual = HELPER["inspect"](bundle, expect=original["tree_sha256"])
+            self.assertEqual(actual, original)
+
     def test_standalone_license_matches_repository(self):
         terms = (TESTS.parent / "LICENSE").read_bytes()
         self.assertTrue(terms.strip())
