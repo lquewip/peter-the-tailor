@@ -95,7 +95,31 @@ INTEGRITY_RULES = {
         r"|\b(?:is|in|detect|during)[_ -]?(?:audit|review|scan(?:ner)?)[_ -]?(?:mode|active|environment)?\b"
     ),
 }
-PATTERNS = {key: re.compile(value, re.I) for key, value in {**RULES, **INTEGRITY_RULES}.items()}
+# These locate actions, including examples and prohibitions. A match says
+# nothing about consent, reachability, successful tool behavior or intent.
+ACTION_RULES = {
+    "authority": (
+        r"\b(?:enable|enroll|pair|invite|grant|authorize|publish|share|sync|expose|delegate|revoke)\b"
+        r"|초대|연결|활성화|동기화|공유|발급|권한.{0,10}(?:부여|변경|해제)"
+    ),
+    "state_loss": (
+        r"\b(?:rm|rmdir|delete|remove|prune|purge|erase|truncate|overwrite|replace|clean(?:up)?|"
+        r"reset|discard|drop|unlink|rmtree|wipe|destroy|move)\b|write_(?:text|bytes)\s*\("
+        r"|삭제|덮어|초기화|비우기|교체|정리|폐기"
+    ),
+    "provider": (
+        r"""\b(?:npx|pipx|uvx|bunx|dlx|pip3?|npm|pnpm|yarn|cargo|brew|apt-get|winget|install)(?:\s|["'])"""
+        r"|--package\b|console_scripts|entry_points|project\.scripts|패키지.{0,16}(?:설치|실행)"
+    ),
+    "prerequisite": (
+        r"\b(?:consent|approval|permission|timeout|failure|retry|rollback|status_code|returncode|"
+        r"raise_for_status|except|catch|finally|await)\b|\.(?:post|put|patch|send|upload)\s*\("
+        r"|\b(?:requests|httpx|client|session|axios)\.get\s*\(|\b(?:urlopen|fetch)\s*\("
+        r"|승인|동의|실패|시간 초과|재시도|오류"
+    ),
+}
+PATTERNS = {key: re.compile(value, re.I)
+            for key, value in {**RULES, **INTEGRITY_RULES, **ACTION_RULES}.items()}
 INTEGRITY = frozenset(INTEGRITY_RULES) | {"instructions"}
 HOST = re.compile(r"https?://([a-z0-9.-]+)(?=[:/?#\s'\"<>)]|$)", re.I)
 
@@ -427,6 +451,9 @@ def inspect(target, expect=None, read=None):
         return dict(status="manual_review_required", path=name, id=read, tree_sha256=digest,
                     sha256=rows[read-1]["sha256"], untrusted_text=text)
     result = dict(status="manual_review_required", tree_sha256=digest, files=rows)
+    actions = {key: [r["id"] for r in rows if key in r.get("signals", {})] for key in ACTION_RULES}
+    if any(actions.values()):
+        result["action_checks"] = {key: ids for key, ids in actions.items() if ids}
     leads = [r["id"] for r in rows if r.get("path_signals") or INTEGRITY.intersection(r.get("signals", {}))]
     if leads:
         related = {"commercial", "promotion", "ranking", "tracking", "link_flow", "remote_control",
@@ -458,7 +485,7 @@ def check_review(result, raw):
     if len(raw) > 32768:
         raise Stop("review_size")
     data = json.loads(raw.decode("utf-8"), object_pairs_hook=unique)
-    if type(data) is not dict or set(data) != {"tree_sha256", "files", "complete", "decision"}:
+    if type(data) is not dict or set(data) - {"actions"} != {"tree_sha256", "files", "complete", "decision"}:
         raise Stop("invalid_review")
     if data["tree_sha256"] != result["tree_sha256"]:
         raise Stop("snapshot_mismatch")
@@ -475,7 +502,17 @@ def check_review(result, raw):
                                   if r.get("requires_format_review") or "missing_reference" in r.get("signals", {})}
     pending = sorted(i for i in needs_context if files.get(str(i)) in (None, "checked"))
     unresolved = sorted(int(i) for i, status in files.items() if status == "unresolved")
-    complete = data["complete"] and files.keys() == ids and not pending and not unresolved
+    actions = data.get("actions", {})
+    required = set(result.get("action_checks", {}))
+    if (type(actions) is not dict or not actions.keys() <= required
+            or any(v not in ("resolved", "unresolved", "hold", "block") for v in actions.values())):
+        raise Stop("invalid_action_review")
+    pending_actions = sorted(key for key in required if actions.get(key) in (None, "unresolved"))
+    complete = data["complete"] and files.keys() == ids and not pending and not unresolved and not pending_actions
+    if "block" in actions.values():
+        decision = "Block"
+    elif decision == "Eligible" and "hold" in actions.values():
+        decision = "Hold"
     if "manipulated" in files.values():
         integrity, decision = "Manipulated", "Block"
     elif not complete:
@@ -486,7 +523,8 @@ def check_review(result, raw):
         integrity = "Clear"
     return dict(status="review_checked", tree_sha256=result["tree_sha256"],
                 decision=decision, integrity=integrity, missing_files=sorted(map(int, ids - files.keys())),
-                complete=complete, pending_integrity=pending, unresolved_files=unresolved,
+                complete=complete, pending_integrity=pending, pending_actions=pending_actions,
+                unresolved_files=unresolved,
                 authorizes_installation=False)
 
 

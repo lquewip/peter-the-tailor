@@ -34,6 +34,16 @@ class Settings(unittest.TestCase):
         self.run_tool("append", {"snapshot": "real location"}, "history", ok=False)
         self.assertEqual(list(self.root.iterdir()), [])
 
+    def test_optional_offer_is_not_action_consent(self):
+        self.run_tool("replace", {"options": "quiet"}, consent=False, ok=False)
+        self.assertFalse(self.run_tool()["stored"])
+        for choice in ("quiet", "offer"):
+            self.run_tool("replace", {"options": choice})
+            self.assertEqual(self.run_tool()["data"], {"options": choice})
+            self.assertFalse(self.run_tool(kind="history")["stored"])
+        self.run_tool("replace", {"options": "auto-report"}, ok=False)
+        self.assertEqual(self.run_tool()["data"], {"options": "offer"})
+
     def test_storage_inside_candidate_is_rejected(self):
         (self.root / "SKILL.md").write_bytes(b"Candidate")
         self.root = self.root / "nested"

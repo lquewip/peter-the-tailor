@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.2 · Unreleased
+
+- A short review request starts a full static review. Optional detail and reports can be requested during or after review. The first offer does not delay the result. The optional profile field `options` accepts `quiet` or `offer`.
+- Trace authority changes, possible data loss even on success, package and command compatibility, and failure paths using the [action checks](skills/peter-the-tailor/references/actions.md).
+- The inventory now lists `action_checks` when it finds related signals. The [review record](skills/peter-the-tailor/references/integrity.md) needs a disposition for each listed category. Older records missing those checks cannot clear the copy. The helper validates coverage and consistency, while the reviewer verifies meaning.
+
 ## 0.9.1 · Unreleased
 
 - Trace claimed approvals, reviewer impersonation, interference and suppressed findings across the reviewed files. Distinguish active instructions from quotations. A confirmed attempt blocks the affected copy.

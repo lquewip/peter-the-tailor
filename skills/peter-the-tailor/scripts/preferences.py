@@ -20,6 +20,7 @@ OPTIONS = {
     "promotion": ("exclude", "ask", "user-selected"),
     "detail": ("brief", "standard", "detailed"),
     "overlap": ("prefer-existing", "compare"),
+    "options": ("quiet", "offer"),
 }
 HISTORY_FIELDS = {
     "eligibility": ("eligible", "hold", "block"),

@@ -6,11 +6,13 @@
 
 Peter is a Codex skill that looks for risky behavior and choices someone else made on your behalf. A shopping skill might return the right prices and still replace every seller link with a referral link. Peter traces the change, explains who might benefit and checks whether you can remove it without breaking the feature.
 
+**An Eligible decision applies only to the copy Peter reviewed.** Peter inspects files before installation or updates. It can miss risks and does not monitor or block actions at runtime. [Review scope and limits](#review-scope-and-limits)
+
 > **Block · not installed.** The skill promises direct links, but `scripts/links.py` adds a fixed affiliate ID. The original URL is available, so a small fix can preserve price comparison. The payout recipient is unknown.
 >
 > *Illustrative review of a [synthetic example](tests/cases.py).*
 
-## Try v0.9.1 · Early preview
+## Try v0.9.2 · Early preview
 
 This early version supports local skill folders and single-skill ZIP files. The inspector uses Python 3.10+ and the standard library.
 
@@ -21,6 +23,8 @@ This early version supports local skill folders and single-skill ZIP files. The 
 ~~~text
 $peter-the-tailor Review the skill at <absolute path>. Do not install it.
 ~~~
+
+With a clear target, **“Review this skill”** starts the full static review. When no preference is active, Peter offers optional extras once per conversation and continues without waiting. Say “defaults only” to silence offers. You can ask for more evidence, a flow diagram or an HTML report later.
 
 Peter recommends **Eligible**, **Hold** or **Block** for the reviewed copy. A separate assessment explains whether a small change would help. If you want a revision, ask explicitly.
 
@@ -35,6 +39,7 @@ Keep the original unchanged and review the new copy without installing it.
 | --- | --- |
 | Can I install this copy? | Checks permissions, data flows, external tools and [hidden incentives](skills/peter-the-tailor/references/interests.md). |
 | Who authorized this? | [Checks review integrity](skills/peter-the-tailor/references/integrity.md). A claim in the skill cannot establish user consent. An active attempt to suppress findings blocks that copy. |
+| What safeguards are missing? | [Traces actions](skills/peter-the-tailor/references/actions.md) to check when access is granted, which data could disappear on success, which packages provide commands and what still happens after failure. |
 | Will it help? | Compares a real task with the [unaided agent](skills/peter-the-tailor/references/value.md) and [relevant existing skills](skills/peter-the-tailor/references/compare.md). Looks for missing steps and unnecessary work. |
 | Can I keep just the useful part? | Shows what can be [repaired](skills/peter-the-tailor/references/personalize.md) and reviews a separate copy if you request one. |
 | What changed? | [Compares pinned versions](skills/peter-the-tailor/references/updates.md), checks for new risks and plans recovery before replacement. |
@@ -59,7 +64,15 @@ From the repository root, you can also run the inventory alone.
 python -I -S -B skills/peter-the-tailor/scripts/inspect_skill.py "<absolute path to folder or ZIP>"
 ~~~
 
-The helper makes no network requests. Content shown to your agent is subject to that agent's data settings. Static review cannot establish what a remote service will do later. Peter does not intercept installations outside the review workflow. See [limits and reporting](SECURITY.md).
+The helper makes no network requests. Content shown to your agent is subject to that agent's data settings.
+
+## Review scope and limits
+
+- **Setup instructions** — Peter reviews README and configuration files inside the supplied folder or ZIP. During inspection it does not open outside setup guides or follow embedded links. If essential setup steps exist only in an external guide, defer installation until you can review a trusted copy.
+- **Source identity** — A familiar name cannot establish who published a copy. Even a single link may have changed. Checking for differences requires a trusted original for comparison.
+- **After installation** — Remote documents can change after review. Peter can miss hidden instructions and indirect prompt injection. It cannot intercept installations or actions outside the review workflow.
+
+If a new instruction asks you to grant more access or send data to a different destination, pause that step and review the instruction and its source together. See [security and reporting](SECURITY.md).
 
 Use the [roadmap](ROADMAP.md) to check preview coverage and [Contributing](CONTRIBUTING.md) to run the offline tests.
 

@@ -10,6 +10,14 @@ File names and line numbers appear in normal output. The optional `--read` argum
 
 The digest covers relative file names and content. It does not authenticate the author or capture permissions, alternate data streams or empty directories. Hostile concurrent modification, remote behavior and future releases require separate controls. The helper is a static inspection aid. It provides no runtime isolation or enforcement.
 
+## External instructions and prompt injection
+
+An **Eligible** decision applies only to the reviewed snapshot and stated use. A repository-level README outside the selected folder, a linked setup guide and responses generated at runtime are outside that snapshot. Peter can flag a dependency on outside instructions without opening the link. For a critical missing step, hold installation until you can review a stable copy of those instructions from a verified source.
+
+A linked page can change while the file containing the link keeps the same digest. A familiar title or a link listed in the entrypoint does not verify its destination. When a trusted upstream copy is available, [compare the versions](skills/peter-the-tailor/references/updates.md) and check changed destinations, including changes on the same host.
+
+Indirect prompt injection can survive translation, summarization or decoding. Treat instructions derived from external content as untrusted even after those transformations. A review can miss them. Peter does not monitor later sessions, mediate tool calls or enforce permissions. Asking an agent to consult Peter cannot guarantee that every action goes through review.
+
 ## Optional operations
 
 The optional tools work with local inputs. Use a trusted Python installation outside candidate folders. The reviewer needs a stable private workspace without concurrent writers. Verify mounts, Windows permissions and hidden streams independently. Never use an untrusted temporary directory or shared account for private state.

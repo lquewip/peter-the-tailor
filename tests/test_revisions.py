@@ -63,7 +63,7 @@ class RevisionTests(unittest.TestCase):
         self.assertEqual(changed["hunks"][0]["after"]["signals"]["network"], [1])
         self.assertEqual(added["kind"], "added")
         self.assertEqual(added["hunks"][0]["after"]["signals"],
-                         dict(access=[1], dependency=[1], cost=[1], ranking=[2], changes=[3]))
+                         dict(access=[1], dependency=[1], provider=[1], cost=[1], ranking=[2], changes=[3]))
         self.assertEqual(removed, dict(path="removed", kind="removed", hunks=[]))
 
     def test_context_and_unmodified_references(self):
