@@ -12,7 +12,7 @@
 
 ![Price comparison demo. A referral and redirect put the original on hold. The separate copy keeps seller URLs and tied prices and passes review.](docs/assets/fitting.gif)
 
-*Three scenes adapted from a review and repair of a fictional skill with Peter 1.0.0. [Read the before and after](docs/guide.md#repair-a-price-comparison-skill)*
+*This conversation is adapted from a review and repair of a fictional skill with Peter 1.0.0. [Read the before and after](docs/guide.md#repair-a-price-comparison-skill)*
 
 | [![Inspect](docs/assets/inspect.jpg)](#01-inspect) | [![Compare](docs/assets/compare.jpg)](#02-compare) |
 | :---: | :---: |
