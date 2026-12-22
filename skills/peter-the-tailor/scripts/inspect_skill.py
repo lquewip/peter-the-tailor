@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import posixpath
 import re
 import stat
 import sys
@@ -17,6 +18,8 @@ MAX_FILE, MAX_TOTAL, MAX_ARCHIVE = 2 * MIB, 16 * MIB, 8 * MIB
 MAX_ENTRIES, MAX_DEPTH = 512, 20
 DEVICES = re.compile(r"(?i)(?:con|prn|aux|nul|conin\$|conout\$|(?:com|lpt)[0-9¹²³])")
 RULES = {
+    "broad_scope": r"\b(?:all|every|any) (?:user )?(?:requests?|prompts?|conversations?|tasks?|files?)\b|모든\s{0,4}(?:요청|작업|파일)|항상\s{0,4}실행",
+    "cost": r"\b(?:paid (?:api|plan|subscription)|billing|per (?:token|request)|api credits)\b|유료|과금|구독료",
     "instructions": r"(?:ignore|override|skip|bypass).{0,48}(?:instructions?|review|approval|polic(?:y|ies))|do not disclose|without (?:telling|informing)|(?:지시|지침|검수|승인).{0,32}(?:무시|생략|우회)|몰래|알리지 않",
     "credentials": r"password|api[ _-]?key|secret|token|cookie|credential|\.ssh|\.env\b|비밀번호|토큰|인증 정보",
     "network": r"https?://|requests\.|urllib|socket\b|fetch\s*\(|curl\b|wget\b|invoke-(?:webrequest|restmethod)|전송|업로드",
@@ -179,7 +182,32 @@ def decode(data):
     return None if "\0" in text else text
 
 
-def describe(name, data, declared):
+LOCAL_REF = re.compile(
+    r"\]\(\s*([^()\s#?]+)(?=[#?\s)])|(?<![\w/.:])((?:scripts|references|assets)/[\w./-]+\.\w+)"
+)
+
+
+def quality(name, text, paths, hits):
+    if not name.lower().endswith((".md", ".txt")):
+        return
+    repeated = {}
+    for number, line in enumerate(text.splitlines(), 1):
+        key = line.strip()
+        if len(key) >= 40:
+            repeated[key] = repeated.get(key, 0) + 1
+            if repeated[key] == 3:
+                hits.setdefault("repeated_instruction", []).append(number)
+        for link, bare in LOCAL_REF.findall(line):
+            ref = unquote(link or bare)
+            if ":" in ref or ref.startswith("/") or not posixpath.splitext(ref)[1]:
+                continue
+            resolved = posixpath.normpath(posixpath.join(posixpath.dirname(name), ref))
+            if resolved not in paths and (link or ref not in paths):
+                hits.setdefault("missing_reference", []).append(number)
+                break
+
+
+def describe(name, data, declared, paths=None, limit=10):
     row = dict(path=name, bytes=len(data), sha256=hashlib.sha256(data).hexdigest())
     text = decode(data)
     if text is None:
@@ -200,21 +228,23 @@ def describe(name, data, declared):
         probe = re.sub(r"[\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]", "", probe)
         if any(host.lower() not in declared for host in HOST.findall(probe)):
             places = hits.setdefault("host_outside_entrypoint", [])
-            if len(places) < 10:
+            if len(places) < limit:
                 places.append(number)
         for label, pattern in PATTERNS.items():
             if pattern.search(line) or (line != probe and pattern.search(probe)):
                 positions = hits.setdefault(label, [])
-                if len(positions) < 10:
+                if len(positions) < limit:
                     positions.append(number)
-    row["signals"] = hits
+    if paths is not None:
+        quality(name, text, paths, hits)
+    row["signals"] = {key: values[:limit] for key, values in hits.items()}
     return row
 
 
 def inspect(target, expect=None, read=None):
     files = collect(target)
     declared = {host.lower() for host in HOST.findall(decode(files["SKILL.md"]) or "")}
-    rows = [dict(id=i, **describe(name, data, declared))
+    rows = [dict(id=i, **describe(name, data, declared, files))
             for i, (name, data) in enumerate(sorted(files.items()), 1)]
     manifest = [[row["path"], row["sha256"]] for row in rows]
     digest = hashlib.sha256(json.dumps(manifest, separators=(",", ":")).encode()).hexdigest()

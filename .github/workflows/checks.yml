@@ -23,4 +23,4 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - name: Run offline tests
-        run: python -I -B -S -X utf8 tests/test_inspect.py
+        run: python -I -B -S -X utf8 -m unittest discover -s tests -p "test_*.py"

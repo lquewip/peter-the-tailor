@@ -10,7 +10,7 @@ Peter is a Codex skill that looks for risky behavior and choices someone else ma
 >
 > *Illustrative review of a [synthetic example](tests/cases.py).*
 
-## Try v0.2.0 · Early preview
+## Try v0.3.0 · Early preview
 
 This early version supports local skill folders and single-skill ZIP files. The inspector uses Python 3.10+ and the standard library.
 
@@ -29,6 +29,8 @@ $peter-the-tailor Make a separate copy that preserves original seller URLs.
 Keep the original unchanged and review the new copy without installing it.
 ~~~
 
+Peter weighs the benefit over the unaided agent separately from safety. The inventory points to missing files, broad triggers, repeated instructions and cost signals. A reviewer checks their meaning.
+
 ## How it works
 
 The [inspector](skills/peter-the-tailor/scripts/inspect_skill.py) inventories files, flags lines worth reading and computes a digest. The agent reads the contents, checks the evidence and explains the decision. A successful inventory alone never clears a skill for installation.
@@ -41,7 +43,7 @@ python -I -S -B skills/peter-the-tailor/scripts/inspect_skill.py "<absolute path
 
 The helper makes no network requests. Content shown to your agent is subject to that agent's data settings. Static review cannot establish what a remote service will do later. Peter does not intercept installations outside the review workflow. See [limits and reporting](SECURITY.md).
 
-The [roadmap](ROADMAP.md) covers installation value, comparisons with existing skills, optional reports and update alerts. These are planned features. [Contributing](CONTRIBUTING.md) explains how to run the offline tests.
+Use the [roadmap](ROADMAP.md) to check preview coverage and [Contributing](CONTRIBUTING.md) to run the offline tests.
 
 ## License
 

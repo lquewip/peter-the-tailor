@@ -1,9 +1,9 @@
 ---
 name: peter-the-tailor
 license: Peter the Tailor License 1.0 (see LICENSE)
-description: Review Codex skills for security risks, hidden incentives and unwanted behavior before installation or updates. Assess whether a fix is practical and tailor a separate copy on request. 스킬 설치 전 검수, 제휴·추적 확인, 개인화와 재검수에 사용한다.
+description: Review agent skills before installation or updates for risk, hidden incentives, quality and fit. Tailor a separate copy on request. 스킬 설치 전 검수, 제휴·추적 확인, 설치 가치 판단, 개인화와 재검수에 사용한다.
 metadata:
-  version: "0.2.0"
+  version: "0.3.0"
 ---
 
 # Peter the Tailor
@@ -33,6 +33,10 @@ Read **all files**, even those with no signals. For a non-sensitive text entry i
 3. Check missing references, binaries, concealed text, mutable downloads, dependency origin, version and integrity, installation hooks and delegated behavior. Consider delayed triggers, remote instructions and fallback paths. A host absent from SKILL.md is a lead, not proof of abuse.
 4. Look for benefits or costs the user did not choose, including promotions, forced defaults, subscriptions and usage reporting. For search, ranking, generated links, integrations or related signals, apply the [incentive checks](references/interests.md). Disclosure alone does not establish consent.
 
+## Is it worth installing?
+
+Use the [value check](references/value.md) for a recommendation. Compare one realistic task and a failure case with what the user could do unaided. Separate unreliable results, missing steps and waste from evidence of malicious intent. For a narrowly requested safety check, stay within scope.
+
 ## Decide and respond
 
 Apply the strongest supported decision to each candidate. Never decide from a score or a count of matches.
@@ -45,4 +49,4 @@ Apply the strongest supported decision to each candidate. Never decide from a sc
 
 Assess whether to **keep as is, make a small fix, redesign, or request missing evidence**. A small fix must preserve the core feature and remove all paths to the unwanted behavior. For problems or requested changes, follow [personalization and re-review](references/personalize.md). A blocked original stays blocked even if a different copy passes.
 
-Lead with the verdict and actual installation status. Keep the first reply short. Name the snapshot, the decisive evidence by relative path and line or field, any material gaps and the practical next step. Separate security risk, unwanted behavior and repair feasibility. Omit empty sections, raw inventories and menus of optional work. Offer a relevant next step at most once. Never imply that static inspection proves runtime safety.
+Lead with eligibility, value (recommend, conditional, skip or unknown) and actual installation status. Keep the first reply short. Name the snapshot, decisive evidence by relative path and line or field, material gaps and one practical next step. Separate security risk, unwanted behavior and repair feasibility. Omit empty sections, raw inventories and menus of optional work. Never imply that static inspection proves runtime safety.

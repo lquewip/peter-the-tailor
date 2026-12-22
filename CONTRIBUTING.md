@@ -7,7 +7,7 @@ Submit only work you can share under the [project license](LICENSE). Identify an
 From the repository root, run the standard-library tests with Python 3.10 or newer.
 
 ~~~sh
-python -I -B -S -X utf8 tests/test_inspect.py
+python -I -B -S -X utf8 -m unittest discover -s tests -p "test_*.py"
 ~~~
 
 For a detection change, cover both an unwanted behavior and a plausible legitimate use. A signal points to evidence and never makes the decision. For changes to the review instructions, try a held-out example and check the verdict, its rationale and whether the agent respected the requested scope.

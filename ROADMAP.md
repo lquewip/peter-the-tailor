@@ -2,7 +2,7 @@
 
 [한국어](ROADMAP.ko.md) · [Overview](README.md)
 
-**0.2.0 is the current preview.** Later milestones are proposed in delivery order. Each has a check that must pass before the feature is called complete.
+**Current preview · 0.3.0.** Milestones describe the target behavior. See the [changelog](CHANGELOG.md) for implemented scope and limitations. Later milestones are plans.
 
 ## What the user sees
 
@@ -12,7 +12,7 @@
 
 ## Milestones
 
-### 0.2.0 · Review a specific copy — current
+### 0.2.0 · Review a specific copy
 
 Inspect a folder or ZIP, review risks and hidden incentives, assess repair feasibility and optionally tailor a copy. Compare file hashes against the original and re-review the result.
 

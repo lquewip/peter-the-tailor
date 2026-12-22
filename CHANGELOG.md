@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.0 · Unreleased
+
+Peter weighs the benefit over the unaided agent separately from safety. The inventory points to missing files, broad triggers, repeated instructions and cost signals. A reviewer checks their meaning.
+
 ## 0.2.0 · Unreleased
 
 First preview of Peter the Tailor for Codex.
