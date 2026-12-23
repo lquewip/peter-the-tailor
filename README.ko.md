@@ -1,4 +1,7 @@
-![Peter the Tailor — AI skills, tailored to you.](docs/assets/atelier.png)
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/atelier.png">
+  <img src="docs/assets/atelier.gif" alt="Peter the Tailor — AI skills, tailored to you.">
+</picture>
 
 [English](README.md) · [로드맵](ROADMAP.ko.md) · [변경 이력](CHANGELOG.md)
 

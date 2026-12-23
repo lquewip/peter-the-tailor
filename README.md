@@ -1,4 +1,7 @@
-![Peter the Tailor — AI skills, tailored to you.](docs/assets/atelier.png)
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/atelier.png">
+  <img src="docs/assets/atelier.gif" alt="Peter the Tailor — AI skills, tailored to you.">
+</picture>
 
 [한국어](README.ko.md) · [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md)
 
@@ -68,9 +71,9 @@ The new version improves pricing. What happens to your link rules? Peter [compar
 
 ## A page for you, a record for the next reviewer
 
-<a href="docs/assets/review.ko.png"><img src="docs/assets/review.ko.png" width="330" alt="Korean sample summary for the fictional shopping skill. Hold pending a small repair."></a>
+<a href="docs/assets/review.png"><img src="docs/assets/review.png" width="330" alt="Sample review of a fictional shopping skill. Peter recommends holding off on installation until both link rules are fixed."></a>
 
-A [one-page summary](docs/assets/review.ko.png) gives six ratings with reasons. An [in-depth Markdown report](skills/peter-the-tailor/references/handoff.md) connects evidence to acceptance checks for the next agent. Scores never decide eligibility. Peter creates only the format you request.
+A [one-page summary](docs/assets/review.png) gives six ratings with reasons. An [in-depth Markdown report](skills/peter-the-tailor/references/handoff.md) connects evidence to acceptance checks for the next agent. Scores never decide eligibility. Peter creates only the format you request.
 
 ## How we tested Peter
 
