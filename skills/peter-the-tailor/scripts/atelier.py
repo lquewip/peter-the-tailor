@@ -1,7 +1,6 @@
 """The shop's A4 form. Geometry is trusted stationery, never part of the input."""
 import gzip
 import hashlib
-from html import escape
 from pathlib import Path
 
 
@@ -139,30 +138,17 @@ def form(s):
     return items
 
 
-def svg(s, items):
-    fonts = {"display": "Times New Roman,Gowun Batang,Batang,serif", "italic": "Times New Roman,serif",
-             "serif": "Georgia,serif", "type": "Courier New,monospace",
-             "entry": "Gowun Batang,Batang,serif", "body": "Gowun Batang,Batang,serif",
-             "pen": "Nanum Pen Script,Nanum Pen,Segoe Print,Batang,serif"}
-    parts = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 595 842" width="100%" '
-             f'lang="{s["lang"]}"><title>{s["title"]}</title>']
-    for kind, *args in items:
-        if kind == "paper":
-            parts.append(f'<rect width="595" height="842" fill="{args[0]}"/>')
-        elif kind == "path":
-            points, width, ink = args
-            path = " ".join(("M" if i == 0 else "L" if len(p)==2 else "C")
-                            + " ".join(f"{v:.2f}" for v in p) for i,p in enumerate(points))
-            parts.append(f'<path d="{path}" stroke="{ink}" stroke-width="{width:.3f}" fill="none"/>')
-        else:
-            x, y, value, size, face, color = args
-            weight = 700 if face == "display" else 400
-            style = "italic" if face == "italic" else "normal"
-            if face == "pen":
-                size = 12 if x == 39 else 24 if size == 34 else 13
-            parts.append(f'<text x="{x}" y="{y}" font-family="{fonts[face]}" font-size="{size}" '
-                         f'font-weight="{weight}" font-style="{style}" fill="{color}">{escape(value)}</text>')
-    return ("\n".join(parts) + "\n</svg>").encode()
+def typefaces():
+    try:
+        book = typeface("GowunBatang-Regular.ttf.gz", "53a66088e50c2fb3e658eaa691a92b978531d98ef9fc23b598efca2acafd5165")
+        pen = typeface("NanumPenScript-Regular.ttf.gz", "97a4915bce62c500c22430e054445bf444246e0845905632d259cd0f011584ca")
+    except (OSError, ValueError) as error:
+        raise FontError from error
+    return book, pen
+
+
+class FontError(Exception):
+    pass
 
 
 def document(items, fmt, pdf):
@@ -171,8 +157,7 @@ def document(items, fmt, pdf):
     fonts = dict(display="tibo", italic="tiit", serif="tiro", type="cour", body="Book", entry="Book", pen="Pen")
     with pdf.open() as doc:
         page = doc.new_page(width=595, height=842)
-        book = typeface("GowunBatang-Regular.ttf.gz", "53a66088e50c2fb3e658eaa691a92b978531d98ef9fc23b598efca2acafd5165")
-        pen = typeface("NanumPenScript-Regular.ttf.gz", "97a4915bce62c500c22430e054445bf444246e0845905632d259cd0f011584ca")
+        book, pen = typefaces()
         page.insert_font(fontname="Book", fontbuffer=book)
         page.insert_font(fontname="Pen", fontbuffer=pen)
         measures = {"Book": pdf.Font(fontbuffer=book), "Pen": pdf.Font(fontbuffer=pen)}

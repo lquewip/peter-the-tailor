@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Render one-page PNG summaries without PyMuPDF and draw SVG lettering from the same two bundled fonts. If a font is missing or changed, the export stops with a specific error. The PDF option still requires PyMuPDF.
+
 ## 1.0.0 · 2026-12-22
 
 First stable release. Download the [standalone skill](https://github.com/lquewip/peter-the-tailor/releases/tag/v1.0.0). The earlier milestones below are included in this release.

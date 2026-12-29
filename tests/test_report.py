@@ -7,8 +7,10 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from xml.etree import ElementTree
 from zipfile import ZipFile
+import zlib
 
 
 ROOT = Path(__file__).resolve().parents[1] / "skills/peter-the-tailor"
@@ -315,7 +317,8 @@ class ReportTests(unittest.TestCase):
                     text = self.filled(data, fmt).decode()
                     eid = f"E{number:02}"
                     if fmt == "svg":
-                        labels = [t.text for t in ElementTree.fromstring(text).findall("{*}text")]
+                        labels = [t.attrib["aria-label"] for t in ElementTree.fromstring(text)
+                                  if "aria-label" in t.attrib]
                         self.assertEqual(labels[labels.index("Ease of tailoring") - 1], eid)
                         self.assertIn("E01 F1 / L5", text)
                         self.assertIn("E02 F1 / L5", text)
@@ -456,11 +459,58 @@ class ReportTests(unittest.TestCase):
         ratings["value"] = {"score": None, "reason": "기존 도구 확인 불가", "refs": []}
         self.assertIn("미평가", self.filled(data, "md").decode())
 
-    @unittest.skipUnless(sys.flags.no_site, "requires isolated stdlib")
-    def test_missing_renderer_never_substitutes_another_format(self):
-        for fmt in ("pdf", "png"):
+    def test_portable_png_and_explicit_pdf_without_site_packages(self):
+        data = self.form_data()
+        raw = json.dumps(data).encode()
+        out = self.root / "summary.png"
+        args = (*self.pin, "--with-notes", "--format")
+        self.cli(raw, *args, "png", "--output", out, success=True)
+        image = out.read_bytes()
+        self.assertEqual(image[:8], b"\x89PNG\r\n\x1a\n")
+        self.assertEqual(image[16:24], (1190).to_bytes(4, "big") + (1684).to_bytes(4, "big"))
+        self.assertEqual(image[37:41], b"IDAT")
+        pixels = zlib.decompress(image[41:-16])
+        stride = 1190*3+1
+        self.assertEqual(len(pixels), 1684*stride)
+        # Count ink inside body and handwritten advice, away from the signature and rules.
+        for x, y, right, bottom, ink in ((95, 386, 570, 475, "252e30"),
+                                         (73, 1380, 830, 1530, "244976")):
+            count = sum(pixels[i*stride+1+3*x:i*stride+1+3*right].count(bytes.fromhex(ink))
+                        for i in range(y, bottom))
+            self.assertGreater(count, 100)
+        with patch.dict(sys.modules, {"pymupdf": None}):
+            self.assertEqual(self.filled(data, "png"), image)
             with self.assertRaisesRegex(REPORT["Stop"], "trusted_pymupdf_required"):
-                self.render(example(), fmt)
+                self.filled(data, "pdf")
+        pdf = out.with_suffix(".pdf")
+        result = self.cli(raw, *args, "pdf", "--output", pdf)
+        self.assertEqual(result["reason"], "trusted_pymupdf_required")
+        self.assertFalse(pdf.exists())
+
+    def test_sheet_has_real_outlines_without_local_fonts(self):
+        for lang in ("ko", "en"):
+            data = self.form_data() | dict(language=lang)
+            svg = self.filled(data, "svg").decode()
+            self.assertNotRegex(svg, r"font-family|<text|@font-face|href=|url\(")
+            rows = {e.get("aria-label"): e.get("d") for e in ElementTree.fromstring(svg)}
+            for label in (data["notes"]["subject"], "4", "피터의 한마디" if lang == "ko" else "A note from Peter"):
+                self.assertIn("Q", rows[label])
+
+    def test_invalid_bundled_font_stops_without_substitution(self):
+        scripts = self.root / "scripts"
+        fonts = self.root / "assets/fonts"
+        scripts.mkdir()
+        fonts.mkdir(parents=True)
+        for file in (ROOT / "scripts").glob("*.py"):
+            (scripts / file.name).write_bytes(file.read_bytes())
+        copy = runpy.run_path(str(scripts / "report.py"))
+        raw = json.dumps(self.form_data()).encode()
+        for contents in (None, b"wrong font"):
+            if contents:
+                (fonts / "GowunBatang-Regular.ttf.gz").write_bytes(contents)
+            for fmt in ("png", "svg"):
+                with self.assertRaisesRegex(copy["Stop"], "bundled_font_missing_or_invalid"):
+                    copy["render"](raw, fmt, target=self.target, expect=DIGEST, with_notes=True)
 
     @unittest.skipIf(sys.flags.no_site, "optional local renderer")
     def test_sheet_long_references_and_notices_fit_their_columns(self):

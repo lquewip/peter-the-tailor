@@ -9,20 +9,25 @@ Run [report.py](../scripts/report.py) with trusted Python 3.10+ in a trusted loc
 Pass the reviewed summary as UTF-8 JSON on **standard input** and close the stream. Use an argument list with user-approved absolute local paths. Never interpolate JSON into shell commands. The existing output directory must be private, stable and free of links or reparse points. Avoid network mounts and synced folders. The helper rejects destinations under a skill entrypoint or a directory named `skills`, `.agents`, `.codex` or `.git`.
 
 ~~~text
+python -I -S -B -X utf8 "<reviewer>/scripts/report.py" --target "<absolute folder or ZIP>" --expect "<pinned tree_sha256>" --with-notes --format png --output "<new absolute path>.png"
 python -I -B -X utf8 "<reviewer>/scripts/report.py" --target "<absolute folder or ZIP>" --expect "<pinned tree_sha256>" --with-notes --format pdf --output "<new absolute path>.pdf"
 python -I -S -B -X utf8 "<reviewer>/scripts/report.py" --target "<absolute folder or ZIP>" --expect "<pinned tree_sha256>" --with-notes --format md --output "<new absolute path>.md"
 ~~~
 
 | Format | File | Contents |
 | --- | --- | --- |
-| pdf | .pdf | Default A4 summary, embedded fonts and selectable text |
-| png | .png | The same sheet as a 1190 × 1684 image |
-| svg | .svg | Scalable sheet with local font fallbacks |
+| png | .png | A4 summary image, 1190 × 1684 |
+| pdf | .pdf | Default A4 summary when available, embedded fonts and selectable text |
+| svg | .svg | Scalable sheet with outlined lettering and accessible labels |
 | md | .md | In-depth analysis with evidence, alternatives, limits and recheck steps |
 | diagram | .svg | Only on request, labeled routes with inferred paths dashed |
 | html | .html | Only on explicit request, legacy offline evidence view |
 
-PDF and PNG use a trusted PyMuPDF environment without `-S`. This enables site packages and startup hooks. The [bundled typefaces](../assets/fonts/SOURCES.txt) require no installation. Never use the candidate's environment or install a dependency for this step. If unavailable, offer SVG, making its local font substitution clear. Never silently switch formats. Other formats need only the standard library.
+For an image, use the PNG command directly. It works with the standard library and the [bundled typefaces](../assets/fonts/SOURCES.txt). No dependency check, font installation, SVG conversion or system font substitution is needed. For an explicit SVG request use the same command with `--format svg` and a new .svg path. The sheet uses outlines instead of selectable text. The separate diagram and HTML formats still use local fonts.
+
+For an unspecified one-page file, use PDF if a trusted PyMuPDF environment is already available, otherwise PNG. PDF requires PyMuPDF without `-S`, which enables site packages and startup hooks. PNG in that environment can also use the PDF renderer for an exact visual match. The portable renderer uses Gowun Batang for Latin headings and IDs too, so these can look slightly different.
+
+Never use the candidate's environment or install a dependency for this step. If an explicitly requested PDF is unavailable, finish the chat review and offer PNG without creating it. Respect any explicit format. On `bundled_font_missing_or_invalid`, report an incomplete or changed Peter installation and stop the export. Do not use a candidate font or silently substitute another renderer.
 
 ## Fill the form
 

@@ -449,13 +449,26 @@ def render(raw, fmt, *, target, expect, with_notes=False):
     s["color"] = {"Eligible": "#31594b", "Hold": "#a0452d", "Block": "#902e2e"}[data["eligibility"]]
     template = helper("atelier")
     items = template.form(s)
-    if fmt == "svg":
-        return template.svg(s, items)
     try:
-        import pymupdf as pdf
-    except ImportError:
-        raise Stop("trusted_pymupdf_required") from None
-    return template.document(items, fmt, pdf)
+        if fmt in ("pdf", "png") and not sys.flags.no_site:
+            try:
+                import pymupdf as pdf
+            except (ImportError, OSError):
+                pass
+            else:
+                return template.document(items, fmt, pdf)
+        if fmt == "pdf":
+            raise Stop("trusted_pymupdf_required")
+        outlines = helper("sheet_type")
+        sheet = helper("sheet_render")
+        faces = tuple(outlines.Face(font) for font in template.typefaces())
+
+        def lettering(*args):
+            return outlines.lettering(faces, *args)
+
+        return sheet.svg(s, items, lettering) if fmt == "svg" else sheet.png(items, lettering)
+    except template.FontError:
+        raise Stop("bundled_font_missing_or_invalid") from None
 
 
 def save(path, fmt, content):
