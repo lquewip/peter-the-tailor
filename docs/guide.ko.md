@@ -43,7 +43,7 @@ Peter는 [작은 문구 변경](../skills/peter-the-tailor/references/edits.md)�
 | --- | --- |
 | 정적 검수 | Python 3.10 이상, 로컬 폴더 또는 단일 스킬 ZIP. [자동 검사 설정](../.github/workflows/checks.yml)은 Windows·Ubuntu에서 Python 3.10·3.14를 대상으로 합니다. 호스트의 자동 선택은 별도입니다. |
 | 수선과 병합 | UTF-8 텍스트. 파일 경로와 내용을 대조합니다. 실행 권한과 별도 메타데이터는 직접 확인해야 합니다. |
-| 보고서 | 개발판은 동봉한 고운바탕·나눔손글씨 펜으로 [한 장 요약 PNG와 SVG](../skills/peter-the-tailor/references/reports.md)를 만듭니다. Python 표준 라이브러리만으로 출력할 수 있습니다. PDF는 신뢰할 수 있는 PyMuPDF가 필요합니다. 기존 1.0.0 ZIP은 PNG에도 PyMuPDF가 필요합니다. 심층 Markdown은 표준 라이브러리로 만듭니다. 파일은 요청할 때만 생성합니다. |
+| 보고서 | 1.0.1은 동봉한 고운바탕·나눔손글씨 펜으로 [한 장 요약 PNG와 SVG](../skills/peter-the-tailor/references/reports.md)를 만듭니다. Python 표준 라이브러리만으로 출력할 수 있습니다. PDF는 신뢰할 수 있는 PyMuPDF가 필요합니다. 기존 1.0.0 ZIP은 PNG에도 PyMuPDF가 필요합니다. 심층 Markdown은 표준 라이브러리로 만듭니다. 파일은 요청할 때만 생성합니다. |
 | 알림 | 별도 승인한 스케줄러가 필요합니다. [점검 도구](../skills/peter-the-tailor/references/reminders.md)는 동의·주기·만료와 버전 차이를 확인합니다. 직접 예약하거나 통지하지 않습니다. |
 | 고급 검증 | [외부 검증 근거](../skills/peter-the-tailor/references/verification.md)를 대조할 수 있습니다. 외부 검사기·격리 실행 환경은 제공하지 않습니다. 실패하거나 확인하지 못한 항목은 미검증으로 남습니다. |
 

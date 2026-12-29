@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 1.0.1 · 2026-12-29
+
+[Download the standalone skill and checksum](https://github.com/lquewip/peter-the-tailor/releases/tag/v1.0.1).
 
 - Render one-page PNG summaries without PyMuPDF and draw SVG lettering from the same two bundled fonts. If a font is missing or changed, the export stops with a specific error. The PDF option still requires PyMuPDF.
 

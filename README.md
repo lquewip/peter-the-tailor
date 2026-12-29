@@ -102,9 +102,9 @@ Stop and tell me if verification fails or a copy exists. Leave global instructio
 ~~~
 
 <details>
-<summary>Manual installation · v1.0.0</summary>
+<summary>Manual installation · v1.0.1</summary>
 
-1. Download the [standalone ZIP](https://github.com/lquewip/peter-the-tailor/releases/download/v1.0.0/peter-the-tailor-1.0.0.zip) and compare its SHA-256 with `SHA256SUMS.txt` on the [release page](https://github.com/lquewip/peter-the-tailor/releases/tag/v1.0.0). Extract it outside your skills directory and review [the contents](skills/peter-the-tailor/).
+1. Download the [standalone ZIP](https://github.com/lquewip/peter-the-tailor/releases/download/v1.0.1/peter-the-tailor-1.0.1.zip) and compare its SHA-256 with `SHA256SUMS.txt` on the [release page](https://github.com/lquewip/peter-the-tailor/releases/tag/v1.0.1). Extract it outside your skills directory and review [the contents](skills/peter-the-tailor/).
 2. If no existing copy is present, copy just the extracted `peter-the-tailor` folder into [your user skills directory](https://learn.chatgpt.com/docs/build-skills). The entry point should be at `$HOME/.agents/skills/peter-the-tailor/SKILL.md`. For an existing copy, see [migration and recovery](docs/guide.md) first.
 
 </details>

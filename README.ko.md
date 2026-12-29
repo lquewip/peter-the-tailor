@@ -102,9 +102,9 @@ peter-the-tailor 폴더를 사용자 스킬 경로에 설치해 줘.
 ~~~
 
 <details>
-<summary>직접 설치하기 · v1.0.0</summary>
+<summary>직접 설치하기 · v1.0.1</summary>
 
-1. [정식 릴리즈](https://github.com/lquewip/peter-the-tailor/releases/tag/v1.0.0)의 [스킬 전용 ZIP](https://github.com/lquewip/peter-the-tailor/releases/download/v1.0.0/peter-the-tailor-1.0.0.zip)을 받아 SHA-256을 `SHA256SUMS.txt`와 대조합니다. 스킬 경로 밖에 압축을 풀고 [구성 파일](skills/peter-the-tailor/)을 검토합니다.
+1. [정식 릴리즈](https://github.com/lquewip/peter-the-tailor/releases/tag/v1.0.1)의 [스킬 전용 ZIP](https://github.com/lquewip/peter-the-tailor/releases/download/v1.0.1/peter-the-tailor-1.0.1.zip)을 받아 SHA-256을 `SHA256SUMS.txt`와 대조합니다. 스킬 경로 밖에 압축을 풀고 [구성 파일](skills/peter-the-tailor/)을 검토합니다.
 2. 기존 사본이 없으면 압축을 푼 `peter-the-tailor` 폴더만 [사용자 스킬 경로](https://learn.chatgpt.com/docs/build-skills)에 복사합니다. 설치 후 경로는 `$HOME/.agents/skills/peter-the-tailor/SKILL.md`입니다. 이미 설치했다면 [이전과 복구](docs/guide.ko.md#이전과-복구)를 먼저 확인하세요.
 
 </details>

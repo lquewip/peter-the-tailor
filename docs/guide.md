@@ -43,7 +43,7 @@ Peter can [preview small edits](../skills/peter-the-tailor/references/edits.md) 
 | --- | --- |
 | Static review | Python 3.10+, local folder or single-skill ZIP. [CI configuration](../.github/workflows/checks.yml) targets Windows and Ubuntu with Python 3.10 and 3.14. Host selection is separate. |
 | Tailoring and merge | UTF-8 text. Verify paths and contents. Check permissions and other metadata separately. |
-| Reports | The development version renders [PNG and SVG summaries](../skills/peter-the-tailor/references/reports.md) with the standard library and bundled Gowun Batang and Nanum Pen Script. PDF requires trusted PyMuPDF. The 1.0.0 ZIP also needs PyMuPDF for PNG. In-depth Markdown uses only the standard library. Files are opt-in. |
+| Reports | Version 1.0.1 renders [PNG and SVG summaries](../skills/peter-the-tailor/references/reports.md) with the standard library and bundled Gowun Batang and Nanum Pen Script. PDF requires trusted PyMuPDF. The 1.0.0 ZIP also needs PyMuPDF for PNG. In-depth Markdown uses only the standard library. Files are opt-in. |
 | Reminders | An authorized scheduler must handle delivery. The [helper](../skills/peter-the-tailor/references/reminders.md) checks consent, intervals, expiry and revision differences. It schedules and sends nothing. |
 | Advanced checks | Peter can [check independent evidence](../skills/peter-the-tailor/references/verification.md). External scanners and isolation are not bundled. Failed or unavailable checks remain incomplete. |
 

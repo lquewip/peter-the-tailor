@@ -3,7 +3,7 @@ name: peter-the-tailor
 license: Peter the Tailor License 1.0 (see LICENSE)
 description: Review, compare or tailor agent skills before installation or updates. Give Refit advice for recurring friction, preference conflicts or unexpected behavior. 스킬 검토·비교·맞춤 수선, 반복 불편과 의심스러운 외부 지침을 살핀다.
 metadata:
-  version: "1.0.1-dev"
+  version: "1.0.1"
 ---
 
 # Peter the Tailor
